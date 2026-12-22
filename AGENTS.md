@@ -1,4 +1,25 @@
 <!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
+
+
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
 ## navbar 
 Create a simple responsive Navbar for my GreenBasket website.
 
@@ -16,7 +37,91 @@ Navbar design:
 - On mobile, show a hamburger menu that opens and closes these links.
 - Highlight the active page link in green.
 
-Keep the code simple and clean. Do not create any other page or feature.
-After finishing, run npm run build and fix any error.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## sign-in sign-up page create
+Create professional, modern Sign-In and Sign-Up pages for my GreenBasket
+website.
+
+Use Next.js App Router, TypeScript, Tailwind CSS, shadcn/ui components
+(if already set up), and lucide-react icons. Keep all custom files inside
+src/ and use the @/ import alias. First check the existing project and
+reuse its components and style. Do not change the Navbar design, only
+update its Login link to /sign-in and Register link to /sign-up.
+
+IMPORTANT: Do NOT install or implement Better Auth yet. No auth backend,
+no database, no API route, and no .env changes. Only create the UI and
+placeholder auth method functions, ready to connect Better Auth later.
+
+Create these files:
+- src/app/(auth)/sign-in/page.tsx
+- src/app/(auth)/sign-up/page.tsx
+- src/app/(auth)/forgot-password/page.tsx
+- src/components/auth/AuthLayout.tsx
+- src/components/auth/SignInForm.tsx
+- src/components/auth/SignUpForm.tsx
+- src/components/auth/SocialAuthButtons.tsx
+- src/components/auth/PasswordInput.tsx
+- src/lib/auth-methods.ts
+
+Design (modern and professional):
+- Split-screen layout on desktop: left side is a green GreenBasket brand
+  panel with logo, a short headline, and 3 small benefits with icons
+  (fresh groceries, fast delivery, secure payment). Right side is the
+  form. On mobile, show only the form with the logo on top.
+- Clean white form area, soft green accents (green-600), rounded-2xl
+  card, subtle shadow, good spacing, nice focus rings. No purple/blue
+  gradients.
+- Fully responsive and accessible: labels for every input, visible focus,
+  error text linked to its input, correct autocomplete attributes.
+
+Sign-In page (/sign-in):
+- Title "Welcome back" and subtitle "Sign in to your GreenBasket account".
+- Email and password fields, show/hide password eye button.
+- "Remember me" checkbox and "Forgot password?" link to /forgot-password.
+- Solid green "Sign In" button with loading spinner while submitting.
+- Divider "or continue with", then Google, Facebook, and GitHub buttons.
+- Bottom text: "Don't have an account? Sign up" linking to /sign-up.
+
+Sign-Up page (/sign-up):
+- Title "Create your account" and subtitle
+  "Join GreenBasket for fresh groceries delivered fast".
+- Full name, email, password, and confirm password fields, with
+  show/hide password buttons and a simple password strength indicator.
+- Terms checkbox: "I agree to the Terms of Service and Privacy Policy".
+- Solid green "Create Account" button with loading spinner.
+- Same social buttons as Sign-In.
+- Bottom text: "Already have an account? Sign in" linking to /sign-in.
+
+Forgot Password page (/forgot-password):
+- Simple page using the same AuthLayout: email field, "Send Reset Link"
+  button, and a "Back to sign in" link.
+
+Validation (show clear error messages under each field):
+- Name is required. Email must be a valid email format.
+- Password minimum 8 characters. Confirm password must match.
+- Terms checkbox must be accepted before sign-up.
+- Disable the submit button while submitting to prevent double clicks.
+
+Auth methods (src/lib/auth-methods.ts):
+Create ALL of these typed placeholder functions. Each one returns
+{ success: false, message: "Authentication is not connected yet." }
+and has a short TODO comment showing where the Better Auth call will go
+later. Do not fake a successful login and do not redirect after submit.
+- signInWithEmail({ email, password, rememberMe })
+- signUpWithEmail({ name, email, password })
+- signInWithGoogle()
+- signInWithFacebook()
+- signInWithGithub()
+- forgotPassword({ email })
+- sendVerificationEmail({ email })
+- signOut()
+
+Connect every form and social button to these methods. On submit, show
+the returned message in a clean alert box above the form (error style
+for failure, success style for success), and handle loading state.
+
+Keep the code clean, typed, and component-based. Do not create any other
+page or feature. After finishing, run npm run build, fix any error, and
+report the files created and the build result.

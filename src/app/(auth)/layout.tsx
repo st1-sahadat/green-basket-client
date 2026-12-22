@@ -1,12 +1,7 @@
-import React from 'react';
+import type { ReactNode } from "react";
 
-const AuthLayout = ({ children } : { children: React.ReactNode; }) => {
-    return (
-        <div>
-            auth layout
-            {children}
-        </div>
-    );
+const AuthLayout = ({ children }: { children: ReactNode }) => {
+  return <>{children}</>;
 };
 
 export default AuthLayout;

@@ -1,12 +1,13 @@
-import React from 'react';
+import React from "react";
+import Navbar from "@/components/HomePage/Navbar";
 
-const RootLayout = ({ children } : { children: React.ReactNode; }) => {
-    return (
-        <div>
-            <h1>root layout</h1>
-            {children}
-        </div>
-    );
+const RootLayout = ({ children }: { children: React.ReactNode }) => {
+  return (
+    <div>
+      <Navbar />
+      {children}
+    </div>
+  );
 };
 
 export default RootLayout;
