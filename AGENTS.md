@@ -1,17 +1,22 @@
 <!-- BEGIN:nextjs-agent-rules -->
+## navbar 
+Create a simple responsive Navbar for my GreenBasket website.
 
-## This is NOT the Next.js you know
+Use Next.js App Router, TypeScript, and Tailwind CSS. Put the component in
+src/components/HomePage/Navbar.tsx and use it in src/app/(root)layout.tsx.
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+Navbar design:
+- Left side: GreenBasket logo and brand name. Use a green basket icon
+  (lucide-react ShoppingBasket) inside a green rounded box, with the text
+  "GreenBasket" beside it. Clicking it goes to "/".
+- Right side links: Home (/), Shop (/shop), Login (/login), and
+  Register (/register).
+- Make Register a solid green button. Keep the other links simple text.
+- White background, sticky at the top, light shadow, green hover color.
+- On mobile, show a hamburger menu that opens and closes these links.
+- Highlight the active page link in green.
 
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
-
-<!-- END:nextjs-agent-rules -->
-
-<!-- BEGIN:nextjs-agent-upgrade -->
-
-## Next.js upgrade reminders
-
-Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+Keep the code simple and clean. Do not create any other page or feature.
+After finishing, run npm run build and fix any error.
 
 <!-- END:nextjs-agent-upgrade -->
