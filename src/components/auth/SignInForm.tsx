@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PasswordInput from "@/components/auth/PasswordInput";
@@ -10,20 +11,28 @@ import { signInWithEmail, type AuthResult } from "@/lib/auth-methods";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+const getSafeCallbackURL = (callbackURL: string | null): string => {
+  if (callbackURL && callbackURL.startsWith("/") && !callbackURL.startsWith("//")) {
+    return callbackURL;
+  }
+  return "/";
+};
+
 type FieldErrors = {
   email?: string;
   password?: string;
 };
 
 const SignInForm = () => {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [result, setResult] = useState<AuthResult | null>(null);
   const [loading, setLoading] = useState(false);
-  console.log(result);
-  
+
   const validate = (): FieldErrors => {
     const nextErrors: FieldErrors = {};
 
@@ -55,12 +64,21 @@ const SignInForm = () => {
 
     setResult(null);
     setLoading(true);
+    const callbackURL = getSafeCallbackURL(searchParams.get("callbackURL"));
     try {
       const response = await signInWithEmail({
         email: email.trim(),
         password,
         rememberMe,
+        callbackURL,
       });
+
+      if (response.success) {
+        router.push(callbackURL);
+        router.refresh();
+        return;
+      }
+
       setResult(response);
     } finally {
       setLoading(false);

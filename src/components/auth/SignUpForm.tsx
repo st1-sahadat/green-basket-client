@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PasswordInput from "@/components/auth/PasswordInput";
@@ -9,6 +10,13 @@ import SocialAuthButtons from "@/components/auth/SocialAuthButtons";
 import { signUpWithEmail, type AuthResult } from "@/lib/auth-methods";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const getSafeCallbackURL = (callbackURL: string | null): string => {
+  if (callbackURL && callbackURL.startsWith("/") && !callbackURL.startsWith("//")) {
+    return callbackURL;
+  }
+  return "/";
+};
 
 type FieldErrors = {
   name?: string;
@@ -41,6 +49,8 @@ const strengthStyles = [
 ];
 
 const SignUpForm = () => {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -97,12 +107,30 @@ const SignUpForm = () => {
 
     setResult(null);
     setLoading(true);
+    const callbackURL = getSafeCallbackURL(searchParams.get("callbackURL"));
     try {
       const response = await signUpWithEmail({
         name: name.trim(),
         email: email.trim(),
         password,
+        callbackURL,
       });
+
+      if (response.success) {
+        if (response.requiresEmailVerification) {
+          setResult({
+            success: true,
+            message:
+              "Account created. Please check your email to verify your account.",
+          });
+          return;
+        }
+
+        router.push(callbackURL);
+        router.refresh();
+        return;
+      }
+
       setResult(response);
     } finally {
       setLoading(false);

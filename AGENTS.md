@@ -118,10 +118,98 @@ later. Do not fake a successful login and do not redirect after submit.
 - sendVerificationEmail({ email })
 - signOut()
 
-Connect every form and social button to these methods. On submit, show
-the returned message in a clean alert box above the form (error style
-for failure, success style for success), and handle loading state.
+## Connect my existing GreenBasket Sign-In and Sign-Up pages to Better Auth.
 
-Keep the code clean, typed, and component-based. Do not create any other
-page or feature. After finishing, run npm run build, fix any error, and
-report the files created and the build result.
+Better Auth with MongoDB is already installed and working in this project.
+Do not reinstall it, do not change the database, and do not change or
+print any .env values or secrets.
+
+FIRST, inspect the existing project before editing:
+- package.json (check the installed better-auth version)
+- src/lib/auth.ts and src/lib/auth-client.ts (or wherever they are)
+- src/app/api/auth/[...all]/route.ts
+- src/lib/auth-methods.ts (placeholder methods from the UI step)
+- src/components/auth/ forms and the Navbar component
+Use the exact Better Auth client API for the installed version. If a
+method name differs between versions (for example password reset),
+check the installed package types/docs instead of guessing.
+
+SETUP CHECKS (fix only if missing, keep changes minimal):
+- Server auth config has emailAndPassword enabled.
+- The auth route handler exports GET and POST correctly for Next.js.
+- Auth client exists (createAuthClient from "better-auth/react") and is
+  exported as authClient. Reuse the existing one if present.
+- All custom files stay inside src/, imports use the @/ alias.
+
+CONNECT THE METHODS:
+Replace the placeholder bodies in src/lib/auth-methods.ts with real
+Better Auth client calls. Keep the same function names and return shape
+{ success, message } so the forms need minimal changes:
+- signInWithEmail -> authClient.signIn.email({ email, password,
+  rememberMe, callbackURL })
+- signUpWithEmail -> authClient.signUp.email({ name, email, password,
+  callbackURL })
+- signInWithGoogle / signInWithFacebook / signInWithGithub ->
+  authClient.signIn.social({ provider, callbackURL })
+- forgotPassword -> the installed version's password-reset request
+  method, with redirectTo "/reset-password"
+- sendVerificationEmail -> authClient.sendVerificationEmail({ email,
+  callbackURL })
+- signOut -> authClient.signOut()
+Return success: true only when Better Auth returns no error. On error,
+return success: false with the real error message from Better Auth.
+Never fake success.
+
+SOCIAL LOGIN RULE:
+Only keep a social button active if that provider is actually configured
+in the server auth config. If Google/Facebook/GitHub is not configured,
+disable that button with a "Coming soon" tooltip/title and list the
+missing provider config in your final report. Do not invent client IDs
+or secrets, and do not ask me to paste secrets in chat.
+
+FORM BEHAVIOR:
+- Sign-in success: redirect to callbackURL from the URL search params if
+  it is a safe internal path (starts with "/" and not "//"), otherwise
+  redirect to "/". Then call router.refresh().
+- Sign-up success: if the response shows email verification is required,
+  show "Account created. Please check your email to verify your account."
+  and do not redirect. Otherwise redirect like sign-in.
+- Wrong password / existing email / other errors: show the Better Auth
+  error message in the existing alert box. Keep loading spinner and
+  disabled button while submitting. Keep all existing validation and UI
+  design unchanged.
+
+NAVBAR SESSION:
+Update the Navbar to use the real session (authClient.useSession):
+- While session is loading, show a small skeleton so Login/Register do
+  not flash.
+- Logged out: Home, Shop, Login (/sign-in), Register (/sign-up).
+- Logged in: Home, Shop, and use shadecn "npx shadcn@latest add avatar" import {
+  Avatar,
+  AvatarBadge,
+  AvatarFallback,
+  AvatarImage,
+} from "@/components/ui/avatar"
+
+export function AvatarWithBadge() {
+  return (
+    <Avatar>
+      <AvatarImage src={user?.image} alt="@shadcn" />
+      <AvatarFallback>CN</AvatarFallback>
+      <AvatarBadge className="bg-green-600 dark:bg-green-800" />
+    </Avatar>
+  )
+}
+ a profile dropdown with the user's name,
+  email, avatar or initials, and a working Logout that calls signOut(),
+  redirects to "/", and refreshes the router.
+Do not add cart or dashboard links in this step.
+
+FINISH:
+- Run npm run build and fix any error your changes caused.
+- Final report: files changed, which auth methods are now connected,
+  which social providers are configured or missing, how to test
+  (sign up a new user, check the user appears in MongoDB, log out,
+  log in with wrong password to see the error, log in correctly and
+  confirm the Navbar shows the profile after refresh), and the build
+  result.

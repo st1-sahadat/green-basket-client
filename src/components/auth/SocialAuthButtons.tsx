@@ -56,15 +56,29 @@ const providers: {
   name: string;
   icon: React.ReactNode;
   action: () => Promise<AuthResult>;
+  configured: boolean;
 }[] = [
-  { id: "google", name: "Google", icon: <GoogleIcon />, action: signInWithGoogle },
+  {
+    id: "google",
+    name: "Google",
+    icon: <GoogleIcon />,
+    action: signInWithGoogle,
+    configured: false,
+  },
   {
     id: "facebook",
     name: "Facebook",
     icon: <FacebookIcon />,
     action: signInWithFacebook,
+    configured: false,
   },
-  { id: "github", name: "GitHub", icon: <GithubIcon />, action: signInWithGithub },
+  {
+    id: "github",
+    name: "GitHub",
+    icon: <GithubIcon />,
+    action: signInWithGithub,
+    configured: false,
+  },
 ];
 
 type SocialAuthButtonsProps = {
@@ -76,7 +90,7 @@ const SocialAuthButtons = ({ onResult, disabled = false }: SocialAuthButtonsProp
   const [activeProvider, setActiveProvider] = useState<Provider | null>(null);
 
   const handleClick = async (provider: (typeof providers)[number]) => {
-    if (activeProvider || disabled) return;
+    if (!provider.configured || activeProvider || disabled) return;
     setActiveProvider(provider.id);
     const result = await provider.action();
     setActiveProvider(null);
@@ -97,21 +111,26 @@ const SocialAuthButtons = ({ onResult, disabled = false }: SocialAuthButtonsProp
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {providers.map((provider) => (
-          <Button
+          <span
             key={provider.id}
-            type="button"
-            variant="outline"
-            disabled={disabled || isBusy}
-            onClick={() => handleClick(provider)}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-900 focus-visible:border-green-600 focus-visible:ring-green-600/20"
+            title={provider.configured ? undefined : "Coming soon"}
+            className="block"
           >
-            {activeProvider === provider.id ? (
-              <LoaderCircle size={16} className="animate-spin" />
-            ) : (
-              provider.icon
-            )}
-            {provider.name}
-          </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={disabled || isBusy || !provider.configured}
+              onClick={() => handleClick(provider)}
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-900 focus-visible:border-green-600 focus-visible:ring-green-600/20 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {activeProvider === provider.id ? (
+                <LoaderCircle size={16} className="animate-spin" />
+              ) : (
+                provider.icon
+              )}
+              {provider.name}
+            </Button>
+          </span>
         ))}
       </div>
     </div>
