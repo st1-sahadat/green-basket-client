@@ -10,6 +10,34 @@ export const auth = betterAuth({
     client,
   }),
   //...other options
+  user: {
+    additionalFields: {
+      role: {
+        type: "string",
+        required: true,
+        defaultValue: "normal-user",
+        input: true,
+        validator: {
+          input: {
+            "~standard": {
+              version: 1,
+              vendor: "green-basket",
+              validate(value) {
+                if (value === "normal-user" || value === "store-manager") {
+                  return { value };
+                }
+                return {
+                  issues: [
+                    { message: "Role must be normal-user or store-manager." },
+                  ],
+                };
+              },
+            },
+          },
+        },
+      },
+    },
+  },
   emailAndPassword: { 
     enabled: true, 
   }, 

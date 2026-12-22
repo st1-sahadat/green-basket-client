@@ -13,10 +13,14 @@ export type SignInWithEmailInput = {
   callbackURL?: string;
 };
 
+export type UserRole = "normal-user" | "store-manager";
+
 export type SignUpWithEmailInput = {
   name: string;
   email: string;
   password: string;
+  image?: string;
+  role: UserRole;
   callbackURL?: string;
 };
 
@@ -74,6 +78,8 @@ export async function signUpWithEmail(
       name: input.name,
       email: input.email,
       password: input.password,
+      image: input.image,
+      role: input.role,
       callbackURL: input.callbackURL ?? "/",
     });
 

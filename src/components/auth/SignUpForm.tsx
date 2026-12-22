@@ -7,9 +7,22 @@ import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PasswordInput from "@/components/auth/PasswordInput";
 import SocialAuthButtons from "@/components/auth/SocialAuthButtons";
-import { signUpWithEmail, type AuthResult } from "@/lib/auth-methods";
+import {
+  signUpWithEmail,
+  type AuthResult,
+  type UserRole,
+} from "@/lib/auth-methods";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const isValidImageUrl = (value: string): boolean => {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+};
 
 const getSafeCallbackURL = (callbackURL: string | null): string => {
   if (callbackURL && callbackURL.startsWith("/") && !callbackURL.startsWith("//")) {
@@ -21,6 +34,8 @@ const getSafeCallbackURL = (callbackURL: string | null): string => {
 type FieldErrors = {
   name?: string;
   email?: string;
+  image?: string;
+  role?: string;
   password?: string;
   confirmPassword?: string;
   terms?: string;
@@ -53,6 +68,8 @@ const SignUpForm = () => {
   const searchParams = useSearchParams();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
+  const [role, setRole] = useState<UserRole>("normal-user");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -73,6 +90,15 @@ const SignUpForm = () => {
       nextErrors.email = "Email is required.";
     } else if (!EMAIL_PATTERN.test(email.trim())) {
       nextErrors.email = "Please enter a valid email address.";
+    }
+
+    if (imageUrl.trim() && !isValidImageUrl(imageUrl.trim())) {
+      nextErrors.image =
+        "Please enter a valid image URL starting with http:// or https://.";
+    }
+
+    if (role !== "normal-user" && role !== "store-manager") {
+      nextErrors.role = "Please select a valid role.";
     }
 
     if (!password) {
@@ -113,6 +139,8 @@ const SignUpForm = () => {
         name: name.trim(),
         email: email.trim(),
         password,
+        image: imageUrl.trim() || undefined,
+        role,
         callbackURL,
       });
 
@@ -210,6 +238,69 @@ const SignUpForm = () => {
           {errors.email && (
             <p id="signup-email-error" className="mt-1.5 text-sm text-red-600">
               {errors.email}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <label
+            htmlFor="signup-image"
+            className="mb-1.5 block text-sm font-medium text-gray-700"
+          >
+            Profile image URL{" "}
+            <span className="font-normal text-gray-400">(optional)</span>
+          </label>
+          <input
+            id="signup-image"
+            name="image"
+            type="url"
+            inputMode="url"
+            placeholder="https://example.com/avatar.jpg"
+            value={imageUrl}
+            onChange={(event) => setImageUrl(event.target.value)}
+            aria-invalid={errors.image ? true : undefined}
+            aria-describedby={
+              errors.image ? "signup-image-error" : "signup-image-hint"
+            }
+            className={`w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none transition focus:border-green-600 focus:ring-2 focus:ring-green-600/20 ${
+              errors.image ? "border-red-500" : "border-gray-300"
+            }`}
+          />
+          {errors.image ? (
+            <p id="signup-image-error" className="mt-1.5 text-sm text-red-600">
+              {errors.image}
+            </p>
+          ) : (
+            <p id="signup-image-hint" className="mt-1.5 text-xs text-gray-500">
+              Paste a link to your profile photo.
+            </p>
+          )}
+        </div>
+
+        <div>
+          <label
+            htmlFor="signup-role"
+            className="mb-1.5 block text-sm font-medium text-gray-700"
+          >
+            Role
+          </label>
+          <select
+            id="signup-role"
+            name="role"
+            value={role}
+            onChange={(event) => setRole(event.target.value as UserRole)}
+            aria-invalid={errors.role ? true : undefined}
+            aria-describedby={errors.role ? "signup-role-error" : undefined}
+            className={`w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-gray-900 outline-none transition focus:border-green-600 focus:ring-2 focus:ring-green-600/20 ${
+              errors.role ? "border-red-500" : "border-gray-300"
+            }`}
+          >
+            <option value="normal-user">Normal User</option>
+            <option value="store-manager">Store Manager</option>
+          </select>
+          {errors.role && (
+            <p id="signup-role-error" className="mt-1.5 text-sm text-red-600">
+              {errors.role}
             </p>
           )}
         </div>
