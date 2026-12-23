@@ -3,7 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, LogOut, Menu, ShoppingBasket, X } from "lucide-react";
+import {
+  ChevronDown,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  ShoppingBasket,
+  X,
+} from "lucide-react";
 import {
   Avatar,
   AvatarBadge,
@@ -11,7 +18,6 @@ import {
   AvatarImage,
 } from "@/components/ui/avatar";
 import { authClient } from "@/lib/auth-client";
-import { signOut } from "@/lib/auth-methods";
 
 const publicLinks = [
   { name: "Home", href: "/" },
@@ -22,6 +28,23 @@ const authLinks = [
   { name: "Login", href: "/sign-in" },
   { name: "Register", href: "/sign-up" },
 ];
+
+const getDashboardHref = (role?: string | null) => {
+  switch (role) {
+    case "admin":
+      return "/dashboard/admin";
+    case "manager":
+      return "/dashboard/manager";
+    case "customer":
+    default:
+      return "/dashboard/customer";
+  }
+};
+
+const isActivePath = (pathname: string, href: string) => {
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(`${href}/`);
+};
 
 const getInitials = (name?: string | null, email?: string | null) => {
   const source = name?.trim() || email?.trim() || "";
@@ -40,6 +63,12 @@ const Navbar = () => {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
   const user = session?.user;
+
+  const dashboardHref = getDashboardHref(user?.role);
+  const navLinks = user
+    ? [...publicLinks, { name: "Dashboard", href: dashboardHref }]
+    : publicLinks;
+  const dashboardActive = isActivePath(pathname, dashboardHref);
 
   useEffect(() => {
     if (!dropdownOpen) return;
@@ -69,7 +98,9 @@ const Navbar = () => {
     if (loggingOut) return;
     setLoggingOut(true);
     try {
-      await signOut();
+      await authClient.signOut();
+    } catch {
+      // Ignore sign-out errors; the refresh below reflects the real session.
     } finally {
       setLoggingOut(false);
       setDropdownOpen(false);
@@ -98,12 +129,13 @@ const Navbar = () => {
 
         {/* Desktop links */}
         <div className="hidden items-center gap-8 md:flex">
-          {publicLinks.map((link) => {
-            const isActive = pathname === link.href;
+          {navLinks.map((link) => {
+            const isActive = isActivePath(pathname, link.href);
             return (
               <Link
                 key={link.href}
                 href={link.href}
+                aria-current={isActive ? "page" : undefined}
                 className={`text-sm font-medium transition-colors hover:text-green-600 ${
                   isActive ? "text-green-600" : "text-gray-700"
                 }`}
@@ -125,6 +157,7 @@ const Navbar = () => {
                 onClick={() => setDropdownOpen((prev) => !prev)}
                 aria-haspopup="menu"
                 aria-expanded={dropdownOpen}
+                aria-controls="profile-menu"
                 className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-green-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600/30"
               >
                 <Avatar size="default">
@@ -145,6 +178,7 @@ const Navbar = () => {
 
               {dropdownOpen && (
                 <div
+                  id="profile-menu"
                   role="menu"
                   className="absolute right-0 mt-2 w-64 rounded-xl border border-gray-100 bg-white p-2 shadow-lg"
                 >
@@ -169,6 +203,21 @@ const Navbar = () => {
 
                   <div className="my-1 h-px bg-gray-100" />
 
+                  <Link
+                    href={dashboardHref}
+                    role="menuitem"
+                    onClick={() => setDropdownOpen(false)}
+                    aria-current={dashboardActive ? "page" : undefined}
+                    className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-green-50 hover:text-green-700 ${
+                      dashboardActive
+                        ? "bg-green-50 text-green-700"
+                        : "text-gray-700"
+                    }`}
+                  >
+                    <LayoutDashboard size={16} />
+                    Dashboard
+                  </Link>
+
                   <button
                     type="button"
                     role="menuitem"
@@ -184,22 +233,18 @@ const Navbar = () => {
             </div>
           ) : (
             <>
-              {authLinks.slice(0, 1).map((link) => {
-                const isActive = pathname === link.href;
-                return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className={`text-sm font-medium transition-colors hover:text-green-600 ${
-                      isActive ? "text-green-600" : "text-gray-700"
-                    }`}
-                  >
-                    {link.name}
-                  </Link>
-                );
-              })}
+              <Link
+                href="/sign-in"
+                aria-current={pathname === "/sign-in" ? "page" : undefined}
+                className={`text-sm font-medium transition-colors hover:text-green-600 ${
+                  pathname === "/sign-in" ? "text-green-600" : "text-gray-700"
+                }`}
+              >
+                Login
+              </Link>
               <Link
                 href="/sign-up"
+                aria-current={pathname === "/sign-up" ? "page" : undefined}
                 className={`rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-green-700 ${
                   pathname === "/sign-up" ? "bg-green-700" : "bg-green-600"
                 }`}
@@ -233,13 +278,14 @@ const Navbar = () => {
       {isOpen && !isPending && (
         <div className="border-t border-gray-100 bg-white px-4 py-4 md:hidden">
           <div className="flex flex-col gap-4">
-            {publicLinks.map((link) => {
-              const isActive = pathname === link.href;
+            {navLinks.map((link) => {
+              const isActive = isActivePath(pathname, link.href);
               return (
                 <Link
                   key={link.href}
                   href={link.href}
                   onClick={() => setIsOpen(false)}
+                  aria-current={isActive ? "page" : undefined}
                   className={`text-sm font-medium transition-colors hover:text-green-600 ${
                     isActive ? "text-green-600" : "text-gray-700"
                   }`}
@@ -270,6 +316,19 @@ const Navbar = () => {
                     )}
                   </div>
                 </div>
+                <Link
+                  href={dashboardHref}
+                  onClick={() => setIsOpen(false)}
+                  aria-current={dashboardActive ? "page" : undefined}
+                  className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-green-50 hover:text-green-700 ${
+                    dashboardActive
+                      ? "bg-green-50 text-green-700"
+                      : "text-gray-700"
+                  }`}
+                >
+                  <LayoutDashboard size={16} />
+                  Dashboard
+                </Link>
                 <button
                   type="button"
                   onClick={handleLogout}
@@ -289,6 +348,7 @@ const Navbar = () => {
                       key={link.href}
                       href={link.href}
                       onClick={() => setIsOpen(false)}
+                      aria-current={isActive ? "page" : undefined}
                       className={`rounded-lg px-4 py-2 text-center text-sm font-medium text-white transition-colors hover:bg-green-700 ${
                         isActive ? "bg-green-700" : "bg-green-600"
                       }`}
@@ -302,6 +362,7 @@ const Navbar = () => {
                     key={link.href}
                     href={link.href}
                     onClick={() => setIsOpen(false)}
+                    aria-current={isActive ? "page" : undefined}
                     className={`text-sm font-medium transition-colors hover:text-green-600 ${
                       isActive ? "text-green-600" : "text-gray-700"
                     }`}

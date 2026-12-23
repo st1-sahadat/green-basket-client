@@ -55,7 +55,7 @@
 
 
 
-import { AppSidebar } from "@/components/dashboard/App-Sidebar"
+import { AppSidebar } from "@/components/App-Sidebar"
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { auth } from "@/lib/auth";
