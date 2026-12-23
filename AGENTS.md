@@ -205,11 +205,25 @@ export function AvatarWithBadge() {
   redirects to "/", and refreshes the router.
 Do not add cart or dashboard links in this step.
 
-FINISH:
-- Run npm run build and fix any error your changes caused.
-- Final report: files changed, which auth methods are now connected,
-  which social providers are configured or missing, how to test
-  (sign up a new user, check the user appears in MongoDB, log out,
-  log in with wrong password to see the error, log in correctly and
-  confirm the Navbar shows the profile after refresh), and the build
-  result.
+## Dashboard implement prompt
+"do not change the ones that have already been created."
+Update only the Navbar in my GreenBasket project. Better Auth and the
+dashboard are already done — do not touch the dashboard layout, sidebar,
+or .env. Check the existing Navbar and auth-client first and reuse them.
+
+Use authClient.useSession(). While loading, show a small skeleton.
+Before login keep: Home, Shop, Login, Register.
+After login show: Home (/), Shop (/shop), Dashboard, and a profile
+dropdown. Hide Login/Register.
+
+Dashboard link by session.user.role:
+admin -> /dashboard/admin
+manager -> /dashboard/manager
+customer or missing role -> /dashboard/customer
+
+Profile dropdown: avatar or initials + name, menu with name, email,
+Dashboard (same role link), and Logout. Logout calls
+authClient.signOut(), redirects to "/", and router.refresh().
+Mobile menu shows the same links. Active link green.
+
+Run npm run build, fix any error, and report files changed + result.
