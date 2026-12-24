@@ -206,7 +206,6 @@ export function AvatarWithBadge() {
 Do not add cart or dashboard links in this step.
 
 ## Dashboard implement prompt
-"do not change the ones that have already been created."
 Update only the Navbar in my GreenBasket project. Better Auth and the
 dashboard are already done — do not touch the dashboard layout, sidebar,
 or .env. Check the existing Navbar and auth-client first and reuse them.
@@ -227,3 +226,55 @@ authClient.signOut(), redirects to "/", and router.refresh().
 Mobile menu shows the same links. Active link green.
 
 Run npm run build, fix any error, and report files changed + result.
+
+
+## create footer and color add:
+"do not change the ones that have already been created. do not change any mongodb, better auth functionality."
+Create a modern, professional, fully responsive Footer for all
+public-facing pages of my GreenBasket website. Follow the layout
+structure of the reference image I shared (newsletter band on top,
+logo + link columns, trust badges row, bottom bar), but use my own
+GreenBasket design — do not copy the other brand, its purple color,
+or its Trustpilot score/reviews.
+
+First check my existing Navbar colors, app layout, and routes, and
+reuse them. Match the Navbar theme: white and light green (green-50)
+backgrounds, green-600 buttons and hover states, dark green/gray text.
+Keep all custom files inside src/, use the @/ alias, Tailwind, shadcn
+(if set up), and lucide-react icons.
+
+Create src/components/layout/Footer.tsx with these sections:
+1. Newsletter band (light green): heading "Sign up to our news &
+   offers", short text about fresh offers and discounts, email input
+   with mail icon and a green "Sign up" button with send icon.
+   Validate the email and show an error or success message. No backend
+   yet — put a TODO comment where the newsletter API will connect,
+   and do not claim the email was saved.
+2. Main area: GreenBasket logo and brand name, one short line about
+   fresh groceries delivered fast, and social icons (Facebook,
+   Instagram, YouTube) with aria-labels. Then 3 link columns:
+   - Company: About us, Contact us, Privacy policy, Terms & conditions
+   - Shop: All products (/shop), Categories, Offers, Cart (/cart)
+   - Customers: Sign in (/sign-in), Register (/sign-up), My dashboard,
+     Support
+   Use real routes that exist in the project; for pages that do not
+   exist yet, still add the link and list the missing routes in your
+   final report.
+3. Trust row with 4 items and lucide icons: Fast Delivery,
+   100% Secure Checkout, Fresh Quality Guaranteed, Friendly Support.
+4. Bottom bar: "© {current year} GreenBasket. All rights reserved."
+   on the left, and simple text payment badges on the right:
+   bKash, Nagad, Visa, Mastercard, Cash on Delivery. No external images.
+5. "@/components/App-Sidebar" go this file and add top header "Green basket, role " add button user information image, name, email, logout button after logout redirect home page,
+
+Show the footer only on public pages. If there is a public layout, put
+it there. Otherwise render it in the root layout but hide it on
+/dashboard, /sign-in, /sign-up, and /forgot-password. Do not move any
+route files and do not touch the dashboard layout or sidebar.
+
+Responsive: columns stack nicely on mobile, newsletter form stacks,
+trust items become 2 columns, bottom bar centers. Accessible labels,
+visible focus, green hover on links.
+
+Run npm run build, fix any error, and report files changed, missing
+routes, and the build result.
