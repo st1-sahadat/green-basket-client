@@ -5,12 +5,28 @@ export interface IUser {
   role?: string;
 }
 export interface IProduct {
-    _id?: string;
-    id?: string | number;
-    name?: string;
-    title?: string;
-    image?: string;
-    imageUrl?: string;
-    price?: number | string;
-    category?: string;
+  availability: string;
+  brand: string;
+  category: string;
+  currency: string;
+  description: string;
+  discountPercent: number;
+  discountPrice: number;
+  image: string;
+  inStock?: boolean;
+  isFeatured?: boolean;
+  name: string;
+  price: number;
+  rating?: number;
+  sku?: string;
+  slug?: string;
+  stock?: number;
+  storeCode?: string;
+  storeName?: string;
+  subCategory?: string;
+  tags: string[];
+  totalReviews: number;
+  unit?: string;
+  unitValue?: number;
+  _id: string;
 };

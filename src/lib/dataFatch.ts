@@ -11,7 +11,7 @@ export function useProducts() {
     useEffect(() => {
         const fetchProducts = async () => {
             try {
-                const response = await fetch(`${process.env.SERVER_URI}/api/v1/products`);
+                const response = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URI}/api/v1/products`);
                 if (!response.ok) {
                     throw new Error(`Failed to fetch products (${response.status})`);
                 }
