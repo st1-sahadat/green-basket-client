@@ -10,7 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { useProducts } from "@/lib/dataFatch"
+import { useProducts } from "@/lib/dataFatch/allProducts"
 import { IProduct } from "@/lib/type"
 import Image from "next/image"
 import Link from "next/link"
@@ -92,7 +92,7 @@ const ProductCard = () => {
               <CardFooter className="flex flex-wrap gap-2 px-4 pb-4 sm:px-6 sm:pb-6">
                 <Button variant="outline" className="flex-1">Add to Cart</Button>
                 <Link
-                  href={`${process.env.NEXT_PUBLIC_SERVER_URI}/products/${item._id}`}
+                  href={`/products/${encodeURIComponent(item._id)}`}
                   className="inline-flex h-9 flex-1 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium whitespace-nowrap text-primary-foreground shadow-xs transition-all hover:bg-primary/90"
                 >
                   View Details
