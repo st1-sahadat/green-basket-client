@@ -1,8 +1,9 @@
+import Banner from "@/components/HomePage/Banner";
 
 export default function Home() {
   return (
-    <div>
-      HomePage
-    </div>
+    <main>
+      <Banner />
+    </main>
   );
 }

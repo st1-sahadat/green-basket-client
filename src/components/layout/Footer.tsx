@@ -153,7 +153,7 @@ const Footer = () => {
   const isError = status?.type === "error";
 
   return (
-    <footer className="border-t border-green-100 bg-white text-gray-700">
+    <footer className=" container mx-auto border-t border-green-100 bg-white text-gray-700">
       {/* Newsletter band */}
       <section
         aria-labelledby="newsletter-heading"
