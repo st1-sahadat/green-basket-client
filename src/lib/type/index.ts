@@ -4,3 +4,13 @@ export interface IUser {
   image?: string | null;
   role?: string;
 }
+export interface IProduct {
+    _id?: string;
+    id?: string | number;
+    name?: string;
+    title?: string;
+    image?: string;
+    imageUrl?: string;
+    price?: number | string;
+    category?: string;
+};

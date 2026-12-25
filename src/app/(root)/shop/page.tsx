@@ -1,10 +1,12 @@
+import ProductCard from '@/components/ShopPage/ProductCard';
 import React from 'react';
 
 const ShopPage = () => {
     return (
-        <div>
-            Shop page
-        </div>
+        <>
+            {/* <AllProduct /> */}
+            <ProductCard />
+        </>
     );
 };
 
