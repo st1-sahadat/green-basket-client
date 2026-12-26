@@ -22,7 +22,7 @@ const CartView = () => {
   const {
     items,
     totalItems,
-    totalPrice,    
+    totalPrice,
     hydrated,
     updateQuantity,
     removeFromCart,

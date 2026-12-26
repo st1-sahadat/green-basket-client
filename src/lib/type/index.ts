@@ -30,3 +30,18 @@ export interface IProduct {
   unitValue?: number;
   _id: string;
 };
+
+export interface IBooking {
+  _id: string;
+  productId: string;
+  userId: string;
+  quantity: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface BookingApiResponse<T> {
+  success?: boolean;
+  message?: string;
+  data?: T;
+}
