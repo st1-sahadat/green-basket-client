@@ -9,6 +9,7 @@ import {
   LogOut,
   Menu,
   ShoppingBasket,
+  ShoppingCart,
   X,
 } from "lucide-react";
 import {
@@ -18,6 +19,7 @@ import {
   AvatarImage,
 } from "@/components/ui/avatar";
 import { authClient } from "@/lib/auth-client";
+import { useCart } from "@/context/CartContext";
 
 const publicLinks = [
   { name: "Home", href: "/" },
@@ -62,7 +64,10 @@ const Navbar = () => {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
+  const { totalItems } = useCart();
   const user = session?.user;
+  const cartCountLabel = totalItems > 99 ? "99+" : String(totalItems);
+  const cartAriaLabel = `Cart, ${totalItems} ${totalItems === 1 ? "item" : "items"}`;
 
   const dashboardHref = getDashboardHref(user?.role);
   const navLinks = user
@@ -144,6 +149,22 @@ const Navbar = () => {
               </Link>
             );
           })}
+
+          <Link
+            href="/cart"
+            aria-label={cartAriaLabel}
+            aria-current={pathname === "/cart" ? "page" : undefined}
+            className={`relative inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:bg-green-50 hover:text-green-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600/30 ${
+              pathname === "/cart" ? "text-green-600" : "text-gray-700"
+            }`}
+          >
+            <ShoppingCart size={20} aria-hidden="true" />
+            {totalItems > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-green-600 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
+                {cartCountLabel}
+              </span>
+            )}
+          </Link>
 
           {isPending ? (
             <div className="flex items-center gap-3" aria-hidden="true">
@@ -255,23 +276,41 @@ const Navbar = () => {
           )}
         </div>
 
-        {/* Mobile hamburger */}
-        {isPending ? (
-          <span
-            className="h-9 w-9 animate-pulse rounded-lg bg-gray-100 md:hidden"
-            aria-hidden="true"
-          />
-        ) : (
-          <button
-            type="button"
-            onClick={() => setIsOpen(!isOpen)}
-            className="inline-flex items-center justify-center rounded-md p-2 text-gray-700 hover:text-green-600 md:hidden"
-            aria-label="Toggle menu"
-            aria-expanded={isOpen}
+        {/* Mobile actions */}
+        <div className="flex items-center gap-1 md:hidden">
+          <Link
+            href="/cart"
+            aria-label={cartAriaLabel}
+            aria-current={pathname === "/cart" ? "page" : undefined}
+            className={`relative inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-green-50 hover:text-green-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600/30 ${
+              pathname === "/cart" ? "text-green-600" : "text-gray-700"
+            }`}
           >
-            {isOpen ? <X size={24} /> : <Menu size={24} />}
-          </button>
-        )}
+            <ShoppingCart size={21} aria-hidden="true" />
+            {totalItems > 0 && (
+              <span className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-green-600 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
+                {cartCountLabel}
+              </span>
+            )}
+          </Link>
+
+          {isPending ? (
+            <span
+              className="h-9 w-9 animate-pulse rounded-lg bg-gray-100"
+              aria-hidden="true"
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsOpen(!isOpen)}
+              className="inline-flex items-center justify-center rounded-md p-2 text-gray-700 hover:text-green-600"
+              aria-label="Toggle menu"
+              aria-expanded={isOpen}
+            >
+              {isOpen ? <X size={24} /> : <Menu size={24} />}
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Mobile links */}

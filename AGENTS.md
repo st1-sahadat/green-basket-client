@@ -276,5 +276,66 @@ Responsive: columns stack nicely on mobile, newsletter form stacks,
 trust items become 2 columns, bottom bar centers. Accessible labels,
 visible focus, green hover on links.
 
-Run npm run build, fix any error, and report files changed, missing
-routes, and the build result.
+
+## Implement Prompt 1, Prompt 2, Prompt 3
+"Do not change the ones that have already been created but you can redesign better design. Do not change any mongodb, better auth functionality. "
+Prompt 1 — Product card + cart
+Build the shared product card and cart for GreenBasket. Inspect the
+existing project, product type, navbar, and style first and reuse them.
+Do not change auth, dashboard, or .env.
+Create src/components/shop/ProductCard.tsx and a cart context
+(src/context/CartContext.tsx) if they do not exist. Product fields:
+name, slug, image, storeName, category, unit, unitValue, price,
+discountPercent, discountPrice, availability, inStock, stock.
+Card shows image, name, store name, category, unit, price in BDT,
+discount badge only when discountPercent > 0, availability, and an
+Add to Cart button (disabled when out of stock). Card links to
+/shop/[slug]. Cart stores items with quantity in localStorage, and
+Add to Cart updates the navbar cart count immediately (total quantity,
+badge hidden at 0). Wrap the app with the cart provider.
+Run npm run build, fix errors, report files changed + result.
+
+Prompt 2 — Homepage sections
+Build the GreenBasket homepage sections below the existing hero.
+Inspect the project first, reuse ProductCard, cart, navbar/footer
+colors (green/white), and separate components in src/components/home/.
+Fetch products from ${process.env.NEXT_PUBLIC_SERVER_URI}/api/v1/products
+(handle array or { data: [...] } response; loading, error, empty states).
+Sections:
+1. Featured Products: products with isFeatured, else first 8, in
+   responsive ProductCards.
+2. Special Offers: only discountPercent > 0, show image, original price
+   crossed out, discounted price, discount badge, Shop Now button
+   linking to the product details page.
+3. Why Choose GreenBasket: Fresh and Quality Products, Affordable
+   Prices, Fast Home Delivery, Secure Payment System, with lucide icons.
+4. Shop by Category: Fruits, Cosmetics, Monohori cards linking to
+   /shop?category=<name>.
+5. How It Works: Browse Products, Add to Cart, Fast Home Delivery.
+
+Use the installed motion/framer-motion package (install "motion" only
+if neither exists): fade/slide in with whileInView (once), subtle hover
+scale on cards and buttons. No excessive animation.
+Run npm run build, fix errors, report files changed + result.
+
+Prompt 3 — Shop + product details + login redirect
+Build the GreenBasket Shop and Product Details pages. Inspect the
+project first and reuse ProductCard, cart, auth, and existing style.
+Do not change dashboard or .env.
+Shop (/shop): fetch all products from
+${process.env.NEXT_PUBLIC_SERVER_URI}/api/v1/products (handle array or
+{ data: [...] }; loading, error, empty states). Category filter:
+All Products, Fruits, Cosmetics, Monohori — also read ?category= from
+the URL. Responsive ProductCards with image, name, category, unit,
+price, discount, availability, and a View Details button.
+Details (/shop/[slug]): check the session on the server first. If not
+logged in, redirect to /sign-in?callbackUrl=/shop/<slug>; after login,
+return to that details page (only accept safe internal callbackUrl
+paths). If logged in, show image, name, category, description, unit,
+regular price, discounted price, discount badge only when
+discountPercent > 0, stock availability, store name, and Add to Cart
+(disabled when out of stock). Get the product from the backend single
+product endpoint if it exists, otherwise fetch the list and find by
+slug. Add to Cart updates the navbar cart count immediately.
+
+Run npm run build, fix errors, report files changed + result.

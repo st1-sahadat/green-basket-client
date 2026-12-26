@@ -12,7 +12,12 @@ import { signInWithEmail, type AuthResult } from "@/lib/auth-methods";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const getSafeCallbackURL = (callbackURL: string | null): string => {
-  if (callbackURL && callbackURL.startsWith("/") && !callbackURL.startsWith("//")) {
+  if (
+    callbackURL &&
+    callbackURL.startsWith("/") &&
+    !callbackURL.startsWith("//") &&
+    !callbackURL.includes("\\")
+  ) {
     return callbackURL;
   }
   return "/";
@@ -64,7 +69,9 @@ const SignInForm = () => {
 
     setResult(null);
     setLoading(true);
-    const callbackURL = getSafeCallbackURL(searchParams.get("callbackURL"));
+    const callbackURL = getSafeCallbackURL(
+      searchParams.get("callbackUrl") ?? searchParams.get("callbackURL"),
+    );
     try {
       const response = await signInWithEmail({
         email: email.trim(),
