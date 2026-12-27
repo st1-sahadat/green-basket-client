@@ -12,6 +12,7 @@ import {
   type AuthResult,
   type UserRole,
 } from "@/lib/auth-methods";
+import { authClient } from "@/lib/auth-client";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -85,52 +86,42 @@ const SignUpForm = () => {
     if (!name.trim()) {
       nextErrors.name = "Full name is required.";
     }
-
     if (!email.trim()) {
       nextErrors.email = "Email is required.";
     } else if (!EMAIL_PATTERN.test(email.trim())) {
       nextErrors.email = "Please enter a valid email address.";
     }
-
     if (imageUrl.trim() && !isValidImageUrl(imageUrl.trim())) {
       nextErrors.image =
         "Please enter a valid image URL starting with http:// or https://.";
     }
-
     if (role !== "normal-user" && role !== "store-manager") {
       nextErrors.role = "Please select a valid role.";
     }
-
     if (!password) {
       nextErrors.password = "Password is required.";
     } else if (password.length < 8) {
       nextErrors.password = "Password must be at least 8 characters.";
     }
-
     if (!confirmPassword) {
       nextErrors.confirmPassword = "Please confirm your password.";
     } else if (confirmPassword !== password) {
       nextErrors.confirmPassword = "Passwords do not match.";
     }
-
     if (!termsAccepted) {
       nextErrors.terms = "You must accept the Terms of Service and Privacy Policy.";
     }
-
     return nextErrors;
   };
-
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (loading) return;
-
     const nextErrors = validate();
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
       setResult(null);
       return;
     }
-
     setResult(null);
     setLoading(true);
     const callbackURL = getSafeCallbackURL(searchParams.get("callbackURL"));
@@ -143,7 +134,6 @@ const SignUpForm = () => {
         role,
         callbackURL,
       });
-
       if (response.success) {
         if (response.requiresEmailVerification) {
           setResult({
@@ -153,17 +143,16 @@ const SignUpForm = () => {
           });
           return;
         }
-
         router.push(callbackURL);
         router.refresh();
         return;
       }
-
       setResult(response);
     } finally {
       setLoading(false);
     }
   };
+
 
   return (
     <div>

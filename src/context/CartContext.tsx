@@ -80,14 +80,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (isPending) return;
 
+    let cancelled = false;
+
     if (!userId) {
-      setItems([]);
-      setHydrated(true);
-      return;
+      queueMicrotask(() => {
+        if (cancelled) return;
+        setItems([]);
+        setHydrated(true);
+      });
+      return () => {
+        cancelled = true;
+      };
     }
 
-    let cancelled = false;
-    setHydrated(false);
+    queueMicrotask(() => {
+      if (!cancelled) setHydrated(false);
+    });
 
     const loadCart = async () => {
       try {

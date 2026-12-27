@@ -63,7 +63,8 @@ const providers: {
     name: "Google",
     icon: <GoogleIcon />,
     action: signInWithGoogle,
-    configured: false,
+    // Google is configured in src/lib/auth.ts via GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET.
+    configured: true,
   },
   {
     id: "facebook",
