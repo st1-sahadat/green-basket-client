@@ -1,9 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowLeft,
+  CircleAlert,
   Minus,
   Package,
   Plus,
@@ -11,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { authClient } from "@/lib/auth-client";
 import {
   formatBDT,
   getEffectivePrice,
@@ -28,6 +31,29 @@ const CartView = () => {
     removeFromCart,
     clearCart,
   } = useCart();
+  const { data: session } = authClient.useSession();
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+
+  const runAction = async (key: string, action: () => Promise<void>) => {
+    setActionError(null);
+    setBusyKey(key);
+    try {
+      await action();
+    } catch (error) {
+      console.error("Cart request failed:", error);
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : "Could not update your cart. Please try again.",
+      );
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const displayName =
+    session?.user?.name?.trim() || session?.user?.email?.trim() || "";
 
   return (
     <div className="bg-white">
@@ -45,6 +71,14 @@ const CartView = () => {
                 ? `${totalItems} ${totalItems === 1 ? "item" : "items"} in your cart`
                 : "Loading your cart..."}
             </p>
+            {displayName && (
+              <p className="mt-1 text-xs text-gray-500">
+                Signed in as{" "}
+                <span className="font-semibold text-gray-700">
+                  {displayName}
+                </span>
+              </p>
+            )}
           </div>
           <Link
             href="/shop"
@@ -54,6 +88,19 @@ const CartView = () => {
             Continue shopping
           </Link>
         </div>
+
+        {actionError && (
+          <div
+            role="alert"
+            className="mt-6 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          >
+            <CircleAlert
+              className="mt-0.5 h-4 w-4 shrink-0"
+              aria-hidden="true"
+            />
+            <span>{actionError}</span>
+          </div>
+        )}
 
         {!hydrated ? (
           <div className="mt-8 space-y-4" aria-hidden="true">
@@ -158,10 +205,13 @@ const CartView = () => {
                           <button
                             type="button"
                             onClick={() =>
-                              updateQuantity(product._id, quantity - 1)
+                              void runAction(`decrease-${product._id}`, () =>
+                                updateQuantity(product._id, quantity - 1),
+                              )
                             }
+                            disabled={busyKey !== null}
                             aria-label={`Decrease quantity of ${product.name}`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-green-200 text-green-700 transition-colors hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600/40"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-green-200 text-green-700 transition-colors hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600/40 disabled:cursor-not-allowed disabled:opacity-40"
                           >
                             <Minus className="h-4 w-4" aria-hidden="true" />
                           </button>
@@ -174,9 +224,11 @@ const CartView = () => {
                           <button
                             type="button"
                             onClick={() =>
-                              updateQuantity(product._id, quantity + 1)
+                              void runAction(`increase-${product._id}`, () =>
+                                updateQuantity(product._id, quantity + 1),
+                              )
                             }
-                            disabled={atStockLimit}
+                            disabled={atStockLimit || busyKey !== null}
                             aria-label={`Increase quantity of ${product.name}`}
                             className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-green-200 text-green-700 transition-colors hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600/40 disabled:cursor-not-allowed disabled:opacity-40"
                           >
@@ -190,9 +242,14 @@ const CartView = () => {
                           </span>
                           <button
                             type="button"
-                            onClick={() => removeFromCart(product._id)}
+                            onClick={() =>
+                              void runAction(`remove-${product._id}`, () =>
+                                removeFromCart(product._id),
+                              )
+                            }
+                            disabled={busyKey !== null}
                             aria-label={`Remove ${product.name} from cart`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 disabled:cursor-not-allowed disabled:opacity-40"
                           >
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </button>
@@ -237,10 +294,11 @@ const CartView = () => {
               </Link>
               <button
                 type="button"
-                onClick={clearCart}
-                className="mt-3 inline-flex h-10 w-full items-center justify-center rounded-lg border border-green-200 bg-white px-4 text-sm font-medium text-gray-700 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600/30"
+                onClick={() => void runAction("clear", () => clearCart())}
+                disabled={busyKey !== null}
+                className="mt-3 inline-flex h-10 w-full items-center justify-center rounded-lg border border-green-200 bg-white px-4 text-sm font-medium text-gray-700 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600/30 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                Clear Cart
+                {busyKey === "clear" ? "Clearing..." : "Clear Cart"}
               </button>
             </aside>
           </div>

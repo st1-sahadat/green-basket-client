@@ -56,10 +56,6 @@ export const getUnitLabel = (
     .join(" ");
 };
 
-export const getProductSlug = (
-  product: Pick<IProduct, "_id" | "slug">,
-): string => product.slug?.trim() || product._id;
-
-export const getProductHref = (
-  product: Pick<IProduct, "_id" | "slug">,
-): string => `/shop/${encodeURIComponent(getProductSlug(product))}`;
+// Product details are always opened by the product id.
+export const getProductHref = (product: Pick<IProduct, "_id">): string =>
+  `/products/${encodeURIComponent(product._id)}`;

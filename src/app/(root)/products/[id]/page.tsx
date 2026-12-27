@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { headers } from "next/headers";
+import { notFound, redirect } from "next/navigation";
 import {
   ArrowLeft,
   Box,
@@ -13,58 +14,55 @@ import {
   Truck,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import AddToCartButton from "@/components/shop/AddToCartButton";
+import { auth } from "@/lib/auth";
 import { getProductById } from "@/lib/dataFatch/productById";
+import {
+  formatBDT,
+  getEffectivePrice,
+  getUnitLabel,
+  hasProductDiscount,
+  isProductInStock,
+} from "@/lib/product";
 
-const formatPrice = (value: number, currency: string) => {
-  const numeric = Number(value);
-  if (!Number.isFinite(numeric)) return "-";
+const DetailsPage = async ({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) => {
+  const { id } = await params;
 
-  const formatted = numeric.toLocaleString("en-US", {
-    maximumFractionDigits: 2,
+  // Check the session on the server first. Guests are sent to sign in and
+  // return to this product afterwards.
+  const session = await auth.api.getSession({
+    headers: await headers(),
   });
 
-  return currency === "BDT" ? `৳${formatted}` : `${currency} ${formatted}`;
-};
+  if (!session?.user) {
+    redirect(`/sign-in?callbackUrl=/products/${encodeURIComponent(id)}`);
+  }
 
-const DetailsPage = async ({ params }: { params: Promise<{ id: string }> }) => {
-  const { id } = await params;
   const product = await getProductById(id);
-
   if (!product) {
     notFound();
   }
 
-  const currency = product.currency?.trim() || "BDT";
-  const price = Number(product.price);
+  const hasDiscount = hasProductDiscount(product);
   const discountPercent = Number(product.discountPercent) || 0;
-  const computedDiscountPrice =
-    discountPercent > 0 ? price - (price * discountPercent) / 100 : price;
-  const apiDiscountPrice = Number(product.discountPrice);
-  const discountPrice =
-    discountPercent > 0 && Number.isFinite(apiDiscountPrice) && apiDiscountPrice > 0
-      ? apiDiscountPrice
-      : computedDiscountPrice;
-  const hasDiscount = discountPercent > 0 && discountPrice < price;
-  const savings = hasDiscount ? price - discountPrice : 0;
-
-  const inStock =
-    typeof product.inStock === "boolean"
-      ? product.inStock
-      : (product.availability ?? "").trim().toLowerCase() === "in stock";
+  const effectivePrice = getEffectivePrice(product);
+  const regularPrice = Number(product.price) || 0;
+  const savings = hasDiscount ? regularPrice - effectivePrice : 0;
+  const inStock = isProductInStock(product);
   const availabilityLabel =
     product.availability?.trim() || (inStock ? "In Stock" : "Out of Stock");
-
+  const unitLabel = getUnitLabel(product);
   const ratingValue = Number(product.rating);
   const hasRating = Number.isFinite(ratingValue) && ratingValue > 0;
-  const unitLabel = [product.unitValue, product.unit]
-    .filter((part) => part !== undefined && part !== null && part !== "")
-    .join(" ");
   const tags = Array.isArray(product.tags) ? product.tags : [];
 
   return (
-    <main className="bg-white">
+    <div className="bg-white">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
-        {/* Breadcrumb */}
         <nav
           aria-label="Breadcrumb"
           className="mb-6 flex flex-wrap items-center gap-2 text-sm text-gray-500"
@@ -93,7 +91,7 @@ const DetailsPage = async ({ params }: { params: Promise<{ id: string }> }) => {
 
         <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
           {/* Product image */}
-          <div className="relative overflow-hidden rounded-2xl border border-green-100 bg-green-50/50">
+          <div className="relative self-start overflow-hidden rounded-2xl border border-green-100 bg-green-50/50 lg:sticky lg:top-24">
             {product.image ? (
               <Image
                 src={product.image}
@@ -111,8 +109,17 @@ const DetailsPage = async ({ params }: { params: Promise<{ id: string }> }) => {
             )}
 
             {hasDiscount && (
-              <span className="absolute left-4 top-4 rounded-full bg-green-600 px-3 py-1 text-xs font-bold text-white shadow-sm">
+              <span
+                className="absolute left-4 top-4 rounded-full bg-green-600 px-3 py-1 text-xs font-bold text-white shadow-sm"
+                aria-label={`${discountPercent}% discount`}
+              >
                 {discountPercent}% OFF
+              </span>
+            )}
+
+            {!inStock && (
+              <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-base font-semibold text-white">
+                Out of Stock
               </span>
             )}
           </div>
@@ -151,11 +158,12 @@ const DetailsPage = async ({ params }: { params: Promise<{ id: string }> }) => {
               {product.name}
             </h1>
 
-            {product.brand && (
-              <p className="mt-2 text-sm text-gray-500">
-                Brand:{" "}
-                <span className="font-medium text-gray-700">
-                  {product.brand}
+            {product.storeName && (
+              <p className="mt-3 flex items-center gap-2 text-sm text-gray-600">
+                <Store className="h-4 w-4 text-green-600" aria-hidden="true" />
+                Sold by{" "}
+                <span className="font-semibold text-gray-800">
+                  {product.storeName}
                 </span>
               </p>
             )}
@@ -177,17 +185,19 @@ const DetailsPage = async ({ params }: { params: Promise<{ id: string }> }) => {
             )}
 
             <div className="mt-5 flex flex-wrap items-baseline gap-3">
-              <span className="text-3xl font-bold text-green-700">
-                {formatPrice(discountPrice, currency)}
+              <span className="text-3xl font-bold text-green-700 sm:text-4xl">
+                {formatBDT(effectivePrice)}
               </span>
               {hasDiscount && (
                 <>
                   <span className="text-lg text-gray-400 line-through">
-                    {formatPrice(price, currency)}
+                    {formatBDT(regularPrice)}
                   </span>
-                  <span className="rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700">
-                    Save {formatPrice(savings, currency)}
-                  </span>
+                  {savings > 0 && (
+                    <span className="rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700">
+                      Save {formatBDT(savings)}
+                    </span>
+                  )}
                 </>
               )}
             </div>
@@ -215,17 +225,22 @@ const DetailsPage = async ({ params }: { params: Promise<{ id: string }> }) => {
               </div>
             )}
 
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <AddToCartButton
+                product={product}
+                size="lg"
+                className="w-full sm:w-auto sm:min-w-48"
+              />
+              <Link
+                href="/shop"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-green-600 px-5 text-sm font-semibold text-green-700 transition-colors hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Back to Shop
+              </Link>
+            </div>
+
             <dl className="mt-8 grid grid-cols-1 gap-x-6 gap-y-4 rounded-2xl border border-green-100 bg-green-50/40 p-5 text-sm sm:grid-cols-2">
-              {product.brand && (
-                <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">
-                    Brand
-                  </dt>
-                  <dd className="mt-0.5 font-semibold text-gray-900">
-                    {product.brand}
-                  </dd>
-                </div>
-              )}
               {product.category && (
                 <div>
                   <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">
@@ -246,13 +261,43 @@ const DetailsPage = async ({ params }: { params: Promise<{ id: string }> }) => {
                   </dd>
                 </div>
               )}
-              {product.sku && (
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">
+                  Regular Price
+                </dt>
+                <dd className="mt-0.5 font-semibold text-gray-900">
+                  {formatBDT(regularPrice)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">
+                  Discounted Price
+                </dt>
+                <dd className="mt-0.5 font-semibold text-gray-900">
+                  {formatBDT(effectivePrice)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">
+                  Availability
+                </dt>
+                <dd
+                  className={`mt-0.5 font-semibold ${
+                    inStock ? "text-green-700" : "text-red-600"
+                  }`}
+                >
+                  {availabilityLabel}
+                </dd>
+              </div>
+              {typeof product.stock === "number" && (
                 <div>
                   <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">
-                    SKU
+                    Stock
                   </dt>
                   <dd className="mt-0.5 font-semibold text-gray-900">
-                    {product.sku}
+                    {product.stock > 0
+                      ? `${product.stock} available`
+                      : "Out of stock"}
                   </dd>
                 </div>
               )}
@@ -266,35 +311,27 @@ const DetailsPage = async ({ params }: { params: Promise<{ id: string }> }) => {
                   </dd>
                 </div>
               )}
-              <div>
-                <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">
-                  Availability
-                </dt>
-                <dd className="mt-0.5 font-semibold text-gray-900">
-                  {availabilityLabel}
-                </dd>
-              </div>
-              {typeof product.stock === "number" && (
+              {product.brand && (
                 <div>
                   <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">
-                    Stock
+                    Brand
                   </dt>
                   <dd className="mt-0.5 font-semibold text-gray-900">
-                    {product.stock} available
+                    {product.brand}
+                  </dd>
+                </div>
+              )}
+              {product.sku && (
+                <div>
+                  <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">
+                    SKU
+                  </dt>
+                  <dd className="mt-0.5 font-semibold text-gray-900">
+                    {product.sku}
                   </dd>
                 </div>
               )}
             </dl>
-
-            <div className="mt-8">
-              <Link
-                href="/shop"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-green-600 px-5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-green-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
-              >
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                Back to Shop
-              </Link>
-            </div>
 
             <div className="mt-8 grid gap-3 border-t border-green-100 pt-6 text-sm text-gray-600 sm:grid-cols-3">
               <div className="flex items-center gap-2">
@@ -324,7 +361,7 @@ const DetailsPage = async ({ params }: { params: Promise<{ id: string }> }) => {
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 };
 

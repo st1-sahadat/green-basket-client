@@ -31,6 +31,13 @@ export interface IProduct {
   _id: string;
 };
 
+export interface IBookingUser extends IUser {
+  _id: string;
+  emailVerified?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface IBooking {
   _id: string;
   productId: string;
@@ -38,6 +45,8 @@ export interface IBooking {
   quantity: number;
   createdAt?: string;
   updatedAt?: string;
+  user?: IBookingUser;
+  products?: IProduct;
 }
 
 export interface BookingApiResponse<T> {

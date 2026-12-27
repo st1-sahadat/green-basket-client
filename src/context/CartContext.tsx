@@ -39,35 +39,11 @@ interface CartContextValue {
 
 const CartContext = createContext<CartContextValue | null>(null);
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 const getStockLimit = (product: IProduct): number => {
   if (typeof product.stock === "number" && product.stock > 0) {
     return product.stock;
   }
   return Number.POSITIVE_INFINITY;
-};
-
-const fetchAllProducts = async (): Promise<IProduct[]> => {
-  const baseUrl = process.env.NEXT_PUBLIC_SERVER_URI;
-  if (!baseUrl) {
-    throw new Error("Product API URL is not configured.");
-  }
-
-  const res = await fetch(`${baseUrl}/api/v1/products`, { cache: "no-store" });
-  if (!res.ok) {
-    throw new Error(`Could not load products (status ${res.status}).`);
-  }
-
-  const body: unknown = await res.json();
-  if (Array.isArray(body)) {
-    return body.filter(isRecord) as unknown as IProduct[];
-  }
-  if (isRecord(body) && Array.isArray(body.data)) {
-    return body.data.filter(isRecord) as unknown as IProduct[];
-  }
-  return [];
 };
 
 export function CartProvider({ children }: { children: ReactNode }) {
@@ -77,6 +53,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
 
+  // Load the logged-in user's cart from the bookings API.
+  // The backend pipeline returns each booking with its populated `products`.
   useEffect(() => {
     if (isPending) return;
 
@@ -99,19 +77,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
     const loadCart = async () => {
       try {
-        const [bookings, products] = await Promise.all([
-          getBookings(userId),
-          fetchAllProducts(),
-        ]);
+        const bookings = await getBookings(userId);
         if (cancelled) return;
 
-        const productById = new Map(
-          products.map((product) => [String(product._id), product]),
-        );
-
         const nextItems = bookings.flatMap((booking): CartItem[] => {
-          const product = productById.get(booking.productId);
-          if (!product) return [];
+          const product = booking.products;
+          if (!product?._id) return [];
           return [
             {
               product,
