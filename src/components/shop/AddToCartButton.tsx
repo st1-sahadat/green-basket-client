@@ -60,7 +60,7 @@ const AddToCartButton = ({
       setStatus("added");
       timeoutRef.current = setTimeout(() => setStatus("idle"), 1400);
     } catch (error) {
-      console.error("Failed to create booking:", error);
+      console.error("Failed to add item to cart:", error);
       setStatus("error");
       timeoutRef.current = setTimeout(() => setStatus("idle"), 2000);
     }

@@ -29,7 +29,7 @@ export interface IProduct {
   unit?: string;
   unitValue?: number;
   _id: string;
-};
+}
 
 export interface IBookingUser extends IUser {
   _id: string;
@@ -38,11 +38,51 @@ export interface IBookingUser extends IUser {
   updatedAt?: string;
 }
 
+export interface IBookingItem {
+  productId: string;
+  name?: string;
+  image?: string;
+  slug?: string;
+  storeName?: string;
+  unitPrice?: number;
+  quantity: number;
+  lineTotal?: number;
+  product?: IProduct;
+}
+
+export interface IBookingPayment {
+  provider?: string;
+  transactionId?: string;
+  validationId?: string;
+  status?: string;
+  amount?: number;
+  currency?: string;
+  bankTransactionId?: string;
+  cardType?: string;
+  paidAt?: string;
+  paymentId?: string;
+}
+
 export interface IBooking {
   _id: string;
-  productId: string;
+  orderId?: string;
+  productId?: string;
   userId: string;
-  quantity: number;
+  quantity?: number;
+  items?: IBookingItem[];
+  customerName?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  city?: string;
+  area?: string;
+  postalCode?: string;
+  note?: string;
+  paymentMethod?: string;
+  paymentStatus?: "pending" | "paid" | "failed" | "cancelled";
+  totalAmount?: number;
+  currency?: string;
+  payment?: IBookingPayment;
   createdAt?: string;
   updatedAt?: string;
   user?: IBookingUser;
@@ -53,4 +93,5 @@ export interface BookingApiResponse<T> {
   success?: boolean;
   message?: string;
   data?: T;
+  url?: string;
 }

@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   ArrowLeft,
   CircleAlert,
+  CreditCard,
   Minus,
   Package,
   Plus,
@@ -287,8 +288,15 @@ const CartView = () => {
               </dl>
 
               <Link
+                href="/checkout"
+                className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-green-600 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-green-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
+              >
+                <CreditCard className="h-4 w-4" aria-hidden="true" />
+                Proceed to Checkout
+              </Link>
+              <Link
                 href="/shop"
-                className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-lg bg-green-600 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-green-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
+                className="mt-3 inline-flex h-10 w-full items-center justify-center rounded-lg border border-green-200 bg-white px-4 text-sm font-medium text-gray-700 transition-colors hover:bg-green-50 hover:text-green-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600/30"
               >
                 Continue Shopping
               </Link>

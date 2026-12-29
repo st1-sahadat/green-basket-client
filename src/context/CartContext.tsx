@@ -11,19 +11,10 @@ import {
 } from "react";
 import type { IProduct } from "@/lib/type";
 import { getEffectivePrice, isProductInStock } from "@/lib/product";
-import { authClient } from "@/lib/auth-client";
-import {
-  clearBookings,
-  createBooking,
-  deleteBooking,
-  getBookings,
-  updateBooking,
-} from "@/lib/booking";
 
 export interface CartItem {
   product: IProduct;
   quantity: number;
-  bookingId: string;
 }
 
 interface CartContextValue {
@@ -38,6 +29,7 @@ interface CartContextValue {
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
+const CART_STORAGE_KEY = "green-basket-cart";
 
 const getStockLimit = (product: IProduct): number => {
   if (typeof product.stock === "number" && product.stock > 0) {
@@ -46,83 +38,85 @@ const getStockLimit = (product: IProduct): number => {
   return Number.POSITIVE_INFINITY;
 };
 
-export function CartProvider({ children }: { children: ReactNode }) {
-  const { data: session, isPending } = authClient.useSession();
-  const userId = session?.user?.id ?? null;
+const loadCartFromStorage = (): CartItem[] => {
+  if (typeof window === "undefined") return [];
 
+  try {
+    const raw = window.localStorage.getItem(CART_STORAGE_KEY);
+    if (!raw) return [];
+
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+
+    return parsed.flatMap((entry): CartItem[] => {
+      if (!entry || typeof entry !== "object") return [];
+      const record = entry as { product?: unknown; quantity?: unknown };
+      const product = record.product as IProduct | undefined;
+      const quantity = Math.floor(Number(record.quantity));
+
+      if (
+        !product ||
+        typeof product !== "object" ||
+        typeof product._id !== "string" ||
+        !product._id.trim() ||
+        !Number.isFinite(quantity) ||
+        quantity <= 0
+      ) {
+        return [];
+      }
+
+      return [
+        {
+          product,
+          quantity: Math.min(quantity, getStockLimit(product)),
+        },
+      ];
+    });
+  } catch (error) {
+    console.error("Failed to read cart from localStorage:", error);
+    return [];
+  }
+};
+
+export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
 
-  // Load the logged-in user's cart from the bookings API.
-  // The backend pipeline returns each booking with its populated `products`.
+  // Cart lives only in the browser's localStorage (no server collection).
   useEffect(() => {
-    if (isPending) return;
+    const timeoutId = window.setTimeout(() => {
+      setItems(loadCartFromStorage());
+      setHydrated(true);
+    }, 0);
 
-    let cancelled = false;
+    return () => window.clearTimeout(timeoutId);
+  }, []);
 
-    if (!userId) {
-      queueMicrotask(() => {
-        if (cancelled) return;
-        setItems([]);
-        setHydrated(true);
-      });
-      return () => {
-        cancelled = true;
-      };
-    }
+  useEffect(() => {
+    if (!hydrated || typeof window === "undefined") return;
 
-    queueMicrotask(() => {
-      if (!cancelled) setHydrated(false);
-    });
-
-    const loadCart = async () => {
-      try {
-        const bookings = await getBookings(userId);
-        if (cancelled) return;
-
-        const nextItems = bookings.flatMap((booking): CartItem[] => {
-          const product = booking.products;
-          if (!product?._id) return [];
-          return [
-            {
-              product,
-              quantity: booking.quantity,
-              bookingId: booking._id,
-            },
-          ];
-        });
-
-        setItems(nextItems);
-      } catch (error) {
-        console.error("Failed to load cart bookings:", error);
-        if (!cancelled) setItems([]);
-      } finally {
-        if (!cancelled) setHydrated(true);
+    try {
+      if (items.length === 0) {
+        window.localStorage.removeItem(CART_STORAGE_KEY);
+      } else {
+        window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
       }
-    };
-
-    void loadCart();
-    return () => {
-      cancelled = true;
-    };
-  }, [userId, isPending]);
+    } catch (error) {
+      console.error("Failed to save cart to localStorage:", error);
+    }
+  }, [items, hydrated]);
 
   const addToCart = useCallback(
     async (product: IProduct, quantity = 1) => {
       if (!isProductInStock(product)) return;
-      if (!userId) {
-        throw new Error("Please sign in to add products to your cart.");
-      }
 
       const amount = Math.max(1, Math.floor(quantity));
-      const booking = await createBooking(userId, product._id, amount);
       const stockLimit = getStockLimit(product);
 
       setItems((current) => {
         const existing = current.find(
           (item) => item.product._id === product._id,
         );
-        const nextQuantity = Math.min(booking.quantity, stockLimit);
 
         if (existing) {
           return current.map((item) =>
@@ -130,8 +124,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
               ? {
                   ...item,
                   product: { ...item.product, ...product },
-                  quantity: nextQuantity,
-                  bookingId: booking._id,
+                  quantity: Math.min(item.quantity + amount, stockLimit),
                 }
               : item,
           );
@@ -139,70 +132,50 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
         return [
           ...current,
-          { product, quantity: nextQuantity, bookingId: booking._id },
+          {
+            product,
+            quantity: Math.min(amount, stockLimit),
+          },
         ];
       });
     },
-    [userId],
+    [],
   );
 
-  const removeFromCart = useCallback(
-    async (productId: string) => {
-      if (!userId) return;
-      const existing = items.find(
-        (item) => item.product._id === productId,
-      );
-      if (!existing) return;
-
-      await deleteBooking(existing.bookingId);
-      setItems((current) =>
-        current.filter((item) => item.product._id !== productId),
-      );
-    },
-    [items, userId],
-  );
+  const removeFromCart = useCallback(async (productId: string) => {
+    setItems((current) =>
+      current.filter((item) => item.product._id !== productId),
+    );
+  }, []);
 
   const updateQuantity = useCallback(
     async (productId: string, quantity: number) => {
-      if (!userId) return;
-      const existing = items.find(
-        (item) => item.product._id === productId,
-      );
-      if (!existing) return;
-
       const nextQuantity = Math.floor(quantity);
+
       if (!Number.isFinite(nextQuantity) || nextQuantity <= 0) {
-        await deleteBooking(existing.bookingId);
         setItems((current) =>
           current.filter((item) => item.product._id !== productId),
         );
         return;
       }
 
-      const clamped = Math.min(
-        nextQuantity,
-        getStockLimit(existing.product),
-      );
-      const booking = await updateBooking(existing.bookingId, clamped);
       setItems((current) =>
         current.map((item) =>
           item.product._id === productId
-            ? { ...item, quantity: booking.quantity }
+            ? {
+                ...item,
+                quantity: Math.min(nextQuantity, getStockLimit(item.product)),
+              }
             : item,
         ),
       );
     },
-    [items, userId],
+    [],
   );
 
   const clearCart = useCallback(async () => {
-    if (!userId) {
-      setItems([]);
-      return;
-    }
-    await clearBookings(userId);
     setItems([]);
-  }, [userId]);
+  }, []);
 
   const value = useMemo<CartContextValue>(() => {
     const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
