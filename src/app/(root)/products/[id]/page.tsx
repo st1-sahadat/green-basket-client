@@ -31,20 +31,25 @@ const DetailsPage = async ({
   params: Promise<{ id: string }>;
 }) => {
   const { id } = await params;
-  const jwtToken = await auth.api.getToken({
-    headers: await headers(),
-  })
-  const token = jwtToken.token
-  console.log(jwtToken.token);
-  
+  const requestHeaders = await headers();
+
   // Check the session on the server first. Guests are sent to sign in and
   // return to this product afterwards.
   const session = await auth.api.getSession({
-    headers: await headers(),
+    headers: requestHeaders,
   });
 
   if (!session?.user) {
     redirect(`/sign-in?callbackUrl=/products/${encodeURIComponent(id)}`);
+  }
+
+  // Exchange the Better Auth session for a JWT for the Express API.
+  let token: string | undefined;
+  try {
+    const jwtToken = await auth.api.getToken({ headers: requestHeaders });
+    token = jwtToken?.token;
+  } catch (error) {
+    console.error("Could not create a JWT for the product request:", error);
   }
 
   const product = await getProductById(id, token);

@@ -31,12 +31,20 @@ export function useProducts() {
         setLoading(true);
         setError('');
         try {
-            const response = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URI}/api/v1/products`, {
+            const response = await fetch("/api/backend/products", {
                 cache: "no-store",
+                credentials: "same-origin",
                 signal,
             });
             if (!response.ok) {
-                throw new Error(`Failed to fetch products (${response.status})`);
+                let message = `Failed to fetch products (${response.status})`;
+                try {
+                    const errorBody = (await response.json()) as { message?: string };
+                    if (errorBody?.message?.trim()) message = errorBody.message;
+                } catch {
+                    // Keep the status-based fallback message.
+                }
+                throw new Error(message);
             }
 
             const result: unknown = await response.json();

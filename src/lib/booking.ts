@@ -1,12 +1,8 @@
 import { BookingApiResponse, IBooking } from "./type";
 
-const getBaseUrl = (): string => {
-  const baseUrl = process.env.NEXT_PUBLIC_SERVER_URI;
-  if (!baseUrl) {
-    throw new Error("Booking API URL is not configured.");
-  }
-  return baseUrl;
-};
+// All requests go through the same-origin Next.js proxy, which attaches the
+// signed-in user's JWT before forwarding to the Express API.
+const getBaseUrl = (): string => "/api/backend";
 
 const parseBody = async <T>(res: Response): Promise<BookingApiResponse<T> | null> => {
   try {
@@ -25,8 +21,8 @@ const getErrorMessage = (
 
 export async function getBookings(userId: string): Promise<IBooking[]> {
   const res = await fetch(
-    `${getBaseUrl()}/api/v1/bookings?userId=${encodeURIComponent(userId)}`,
-    { cache: "no-store" },
+    `${getBaseUrl()}/bookings?userId=${encodeURIComponent(userId)}`,
+    { cache: "no-store", credentials: "same-origin" },
   );
   const body = await parseBody<IBooking[]>(res);
   if (!res.ok) throw new Error(getErrorMessage(body, res));
@@ -38,8 +34,9 @@ export async function createBooking(
   productId: string,
   quantity = 1,
 ): Promise<IBooking> {
-  const res = await fetch(`${getBaseUrl()}/api/v1/bookings`, {
+  const res = await fetch(`${getBaseUrl()}/bookings`, {
     method: "POST",
+    credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ userId, productId, quantity }),
   });
@@ -53,9 +50,10 @@ export async function updateBooking(
   quantity: number,
 ): Promise<IBooking> {
   const res = await fetch(
-    `${getBaseUrl()}/api/v1/bookings/${encodeURIComponent(bookingId)}`,
+    `${getBaseUrl()}/bookings/${encodeURIComponent(bookingId)}`,
     {
       method: "PATCH",
+      credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ quantity }),
     },
@@ -67,8 +65,8 @@ export async function updateBooking(
 
 export async function deleteBooking(bookingId: string): Promise<void> {
   const res = await fetch(
-    `${getBaseUrl()}/api/v1/bookings/${encodeURIComponent(bookingId)}`,
-    { method: "DELETE" },
+    `${getBaseUrl()}/bookings/${encodeURIComponent(bookingId)}`,
+    { method: "DELETE", credentials: "same-origin" },
   );
   const body = await parseBody<unknown>(res);
   if (!res.ok) throw new Error(getErrorMessage(body, res));
@@ -76,8 +74,8 @@ export async function deleteBooking(bookingId: string): Promise<void> {
 
 export async function clearBookings(userId: string): Promise<void> {
   const res = await fetch(
-    `${getBaseUrl()}/api/v1/bookings?userId=${encodeURIComponent(userId)}`,
-    { method: "DELETE" },
+    `${getBaseUrl()}/bookings?userId=${encodeURIComponent(userId)}`,
+    { method: "DELETE", credentials: "same-origin" },
   );
   const body = await parseBody<unknown>(res);
   if (!res.ok) throw new Error(getErrorMessage(body, res));

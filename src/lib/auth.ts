@@ -5,8 +5,13 @@ import { jwt } from "better-auth/plugins";
 
 const client = new MongoClient(process.env.MONGODB_URI as string);
 const db = client.db('green-basket');
+const baseURL =
+  process.env.BETTER_AUTH_URL ||
+  process.env.CLIENT_URL ||
+  "http://localhost:3000";
 
 export const auth = betterAuth({
+  baseURL,
   database: mongodbAdapter(db, {
     client,
   }),
@@ -52,7 +57,15 @@ export const auth = betterAuth({
       clientSecret: process.env.GITHUB_CLIENT_SECRET as string,
     },
   },
-  plugins: [jwt(),],
+  plugins: [
+    jwt({
+      jwt: {
+        issuer: baseURL,
+        audience: baseURL,
+        expirationTime: "7d",
+      },
+    }),
+  ],
   session: {
     cookieCache: {
       enabled:true,

@@ -1,13 +1,14 @@
 import type { NextRequest } from "next/server";
+import { auth } from "@/lib/auth";
 
 const SERVER_URI = (
   process.env.NEXT_PUBLIC_SERVER_URI ?? "http://localhost:5000"
 ).replace(/\/+$/, "");
 
 /**
- * Same-origin proxy to the Express API. The browser sends its Better Auth
- * cookie to this Next.js route (first-party), and the cookie is forwarded to
- * Express, which verifies it against Better Auth before trusting any role.
+ * Same-origin proxy to the Express API. It forwards the Better Auth cookie
+ * and, when the browser has a valid session, exchanges it for a short-lived
+ * JWT that is sent to Express as `Authorization: Bearer <token>`.
  */
 async function proxy(
   request: NextRequest,
@@ -21,6 +22,20 @@ async function proxy(
   const headers = new Headers();
   const cookie = request.headers.get("cookie");
   if (cookie) headers.set("cookie", cookie);
+
+  let authorization = request.headers.get("authorization");
+  if (!authorization) {
+    try {
+      const jwt = await auth.api.getToken({ headers: request.headers });
+      if (jwt?.token) {
+        authorization = `Bearer ${jwt.token}`;
+      }
+    } catch {
+      // Guests have no session/JWT; public endpoints still work.
+    }
+  }
+  if (authorization) headers.set("authorization", authorization);
+
   const contentType = request.headers.get("content-type");
   if (contentType) headers.set("content-type", contentType);
   headers.set("accept", "application/json");

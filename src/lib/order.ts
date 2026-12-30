@@ -27,13 +27,9 @@ export interface PaymentInitResult {
   orderId?: string;
 }
 
-const getBaseUrl = (): string => {
-  const baseUrl = process.env.NEXT_PUBLIC_SERVER_URI;
-  if (!baseUrl) {
-    throw new Error("Server API URL is not configured.");
-  }
-  return baseUrl.replace(/\/+$/, "");
-};
+// Same-origin proxy that forwards requests to the Express API with the
+// signed-in user's JWT attached.
+const getBaseUrl = (): string => "/api/backend";
 
 const parseBody = async <T>(
   res: Response,
@@ -55,8 +51,9 @@ const getErrorMessage = (
 export async function createOrder(
   payload: CheckoutOrderPayload,
 ): Promise<IBooking> {
-  const res = await fetch(`${getBaseUrl()}/api/v1/bookings`, {
+  const res = await fetch(`${getBaseUrl()}/bookings`, {
     method: "POST",
+    credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
@@ -68,8 +65,9 @@ export async function createOrder(
 }
 
 export async function initPayment(bookingId: string): Promise<PaymentInitResult> {
-  const res = await fetch(`${getBaseUrl()}/api/v1/payments/init`, {
+  const res = await fetch(`${getBaseUrl()}/payments/init`, {
     method: "POST",
+    credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ bookingId }),
   });

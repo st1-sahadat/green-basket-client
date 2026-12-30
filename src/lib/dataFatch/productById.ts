@@ -5,7 +5,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 // Fetches one product by its id. Safe to call from Server Components.
 // Returns null when the product does not exist.
-export async function getProductById(id: string, token: string): Promise<IProduct | null> {
+export async function getProductById(id: string, token?: string): Promise<IProduct | null> {
     const productId = id?.trim();
     if (!productId) {
         return null;
@@ -16,13 +16,18 @@ export async function getProductById(id: string, token: string): Promise<IProduc
         throw new Error("Product API URL is not configured.");
     }
 
+    const headers: Record<string, string> = {
+        accept: "application/json",
+    };
+    if (token) {
+        headers.authorization = `Bearer ${token}`;
+    }
+
     const res = await fetch(
         `${baseUrl}/api/v1/products/${encodeURIComponent(productId)}`,
         {
             cache: "no-store",
-            headers: {
-                authorization: `Bearer ${token}`,
-            },
+            headers,
         }
     );
 
