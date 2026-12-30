@@ -1,8 +1,25 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type MouseEvent,
+} from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { RotateCcw, Search, SlidersHorizontal, Star, X } from "lucide-react";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 import ProductCard from "@/components/shop/ProductCard";
 import {
   ProductEmpty,
@@ -17,6 +34,7 @@ import {
 } from "@/lib/product";
 import type { IProduct } from "@/lib/type";
 
+const PRODUCTS_PER_PAGE = 8;
 const CATEGORIES = ["Fruits", "Cosmetics", "Monohori"] as const;
 
 const SORT_OPTIONS = [
@@ -49,11 +67,42 @@ const parsePrice = (value: string | null): number | null => {
   return parsed;
 };
 
-const ShopView = () => {
+const parsePageParam = (value: string | null): number | null => {
+  if (!value) return null;
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+};
+
+const getPageNumbers = (
+  currentPage: number,
+  totalPages: number,
+): (number | "ellipsis")[] => {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1);
+  }
+
+  const pages: (number | "ellipsis")[] = [1];
+  const start = Math.max(2, currentPage - 1);
+  const end = Math.min(totalPages - 1, currentPage + 1);
+
+  if (start > 2) pages.push("ellipsis");
+  for (let page = start; page <= end; page += 1) pages.push(page);
+  if (end < totalPages - 1) pages.push("ellipsis");
+  pages.push(totalPages);
+
+  return pages;
+};
+
+type ShopViewProps = {
+  initialPage?: number;
+};
+
+const ShopView = ({ initialPage = 1 }: ShopViewProps) => {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { products, loading, error, refetch } = useProducts();
+  const resultsRef = useRef<HTMLDivElement>(null);
 
   const urlSearch = searchParams.get("search") ?? "";
   const urlCategory = normalizeCategory(searchParams.get("category"));
@@ -64,6 +113,18 @@ const ShopView = () => {
   const urlInStock =
     searchParams.get("inStock") === "1" || searchParams.get("inStock") === "true";
   const urlSort = normalizeSort(searchParams.get("sort"));
+  const rawUrlPage = parsePageParam(searchParams.get("page"));
+
+  // Use the server-resolved page for the first render, then follow URL changes
+  // immediately while keeping the latest click responsive.
+  const [pageSnapshot, setPageSnapshot] = useState<{
+    value: number;
+    urlValue: number | null;
+  }>({ value: initialPage, urlValue: rawUrlPage });
+  const requestedPage =
+    pageSnapshot.urlValue === rawUrlPage
+      ? pageSnapshot.value
+      : (rawUrlPage ?? 1);
 
   const [searchDraft, setSearchDraft] = useState({
     value: urlSearch,
@@ -99,6 +160,8 @@ const ShopView = () => {
         if (value === null || value === "") params.delete(key);
         else params.set(key, value);
       });
+      // Any filter, search or sort change starts again from the first page.
+      if (!("page" in updates)) params.delete("page");
       const query = params.toString();
       router.replace(query ? `${pathname}?${query}` : pathname, {
         scroll: false,
@@ -229,8 +292,65 @@ const ShopView = () => {
     urlSort,
   ]);
 
-  const showEmpty = !loading && !error && filteredProducts.length === 0;
+  const totalFiltered = filteredProducts.length;
+  const totalPages = Math.max(1, Math.ceil(totalFiltered / PRODUCTS_PER_PAGE));
+  const currentPage = Math.min(Math.max(requestedPage, 1), totalPages);
+  const startIndex = (currentPage - 1) * PRODUCTS_PER_PAGE;
+  const paginatedProducts = filteredProducts.slice(
+    startIndex,
+    startIndex + PRODUCTS_PER_PAGE,
+  );
+  const rangeStart = totalFiltered === 0 ? 0 : startIndex + 1;
+  const rangeEnd = Math.min(startIndex + PRODUCTS_PER_PAGE, totalFiltered);
+
+  const showEmpty = !loading && !error && totalFiltered === 0;
   const activeCategoryLabel = urlCategory || "All Products";
+
+  const buildPageHref = (targetPage: number) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (targetPage <= 1) params.delete("page");
+    else params.set("page", String(targetPage));
+    const query = params.toString();
+    return query ? `${pathname}?${query}` : pathname;
+  };
+
+  const goToPage = (targetPage: number) => {
+    const nextPage = Math.min(Math.max(targetPage, 1), totalPages);
+    if (nextPage === currentPage) return;
+
+    setPageSnapshot({ value: nextPage, urlValue: rawUrlPage });
+    applyParams({ page: nextPage <= 1 ? null : String(nextPage) });
+    window.requestAnimationFrame(() => {
+      resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
+
+  const handlePageClick = (
+    event: MouseEvent<HTMLAnchorElement>,
+    targetPage: number,
+  ) => {
+    // Let modified clicks (new tab, etc.) use the real href.
+    if (
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+    event.preventDefault();
+    goToPage(targetPage);
+  };
+
+  const pageNumbers = getPageNumbers(currentPage, totalPages);
+  const hasPreviousPage = currentPage > 1;
+  const hasNextPage = currentPage < totalPages;
+  const disabledLinkClass = "pointer-events-none opacity-50";
+  const pageLinkClass =
+    "text-gray-700 hover:bg-green-50 hover:text-green-700 focus-visible:border-green-600 focus-visible:ring-green-600/30";
+  const activePageLinkClass =
+    "border-green-600 bg-green-600 text-white hover:bg-green-700 hover:text-white";
 
   const inputClass =
     "h-11 w-full rounded-lg border border-gray-200 bg-white px-3.5 text-sm text-gray-900 outline-none transition-colors placeholder:text-gray-400 focus:border-green-500 focus:ring-2 focus:ring-green-200";
@@ -426,7 +546,7 @@ const ShopView = () => {
           </aside>
 
           {/* Results */}
-          <div className="min-w-0">
+          <div ref={resultsRef} className="min-w-0 scroll-mt-24">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="text-xl font-bold text-gray-900">
@@ -436,13 +556,23 @@ const ShopView = () => {
                   <p className="mt-1 text-sm text-gray-500" aria-live="polite">
                     Showing{" "}
                     <span className="font-semibold text-gray-800">
-                      {filteredProducts.length}
+                      {rangeStart}–{rangeEnd}
                     </span>{" "}
                     of{" "}
                     <span className="font-semibold text-gray-800">
-                      {products.length}
+                      {totalFiltered}
                     </span>{" "}
-                    {products.length === 1 ? "product" : "products"}
+                    {totalFiltered === 1 ? "product" : "products"}
+                    {totalFiltered !== products.length && (
+                      <>
+                        {" "}
+                        (from{" "}
+                        <span className="font-semibold text-gray-800">
+                          {products.length}
+                        </span>{" "}
+                        total)
+                      </>
+                    )}
                   </p>
                 )}
               </div>
@@ -504,10 +634,78 @@ const ShopView = () => {
                 />
               ) : (
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                  {filteredProducts.map(renderProductCard)}
+                  {paginatedProducts.map(renderProductCard)}
                 </div>
               )}
             </div>
+
+            {!loading && !error && totalPages > 1 && (
+              <Pagination className="mt-10">
+                <PaginationContent className="flex-wrap gap-1">
+                  <PaginationItem>
+                    <PaginationPrevious
+                      href={hasPreviousPage ? buildPageHref(currentPage - 1) : undefined}
+                      text="Previous"
+                      aria-disabled={!hasPreviousPage}
+                      tabIndex={hasPreviousPage ? undefined : -1}
+                      onClick={(event) => {
+                        if (!hasPreviousPage) {
+                          event.preventDefault();
+                          return;
+                        }
+                        handlePageClick(event, currentPage - 1);
+                      }}
+                      className={`${pageLinkClass} ${
+                        hasPreviousPage ? "" : disabledLinkClass
+                      }`}
+                    />
+                  </PaginationItem>
+
+                  {pageNumbers.map((pageNumber, index) =>
+                    pageNumber === "ellipsis" ? (
+                      <PaginationItem key={`ellipsis-${index}`}>
+                        <PaginationEllipsis className="text-gray-500" />
+                      </PaginationItem>
+                    ) : (
+                      <PaginationItem key={pageNumber}>
+                        <PaginationLink
+                          href={buildPageHref(pageNumber)}
+                          isActive={pageNumber === currentPage}
+                          aria-label={`Go to page ${pageNumber}`}
+                          onClick={(event) => handlePageClick(event, pageNumber)}
+                          className={
+                            pageNumber === currentPage
+                              ? activePageLinkClass
+                              : pageLinkClass
+                          }
+                        >
+                          {pageNumber}
+                        </PaginationLink>
+                      </PaginationItem>
+                    ),
+                  )}
+
+                  <PaginationItem>
+                    <PaginationNext
+                      href={hasNextPage ? buildPageHref(currentPage + 1) : undefined}
+                      text="Next"
+                      aria-disabled={!hasNextPage}
+                      tabIndex={hasNextPage ? undefined : -1}
+                      onClick={(event) => {
+                        if (!hasNextPage) {
+                          event.preventDefault();
+                          return;
+                        }
+                        handlePageClick(event, currentPage + 1);
+                      }}
+                      className={`${pageLinkClass} ${
+                        hasNextPage ? "" : disabledLinkClass
+                      }`}
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+            )}
 
             {urlSort === "rating" && !loading && !error && products.length > 0 && (
               <p className="mt-4 flex items-center gap-1.5 text-xs text-gray-400">
