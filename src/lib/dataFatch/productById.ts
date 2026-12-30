@@ -20,7 +20,10 @@ export async function getProductById(id: string): Promise<IProduct | null> {
         `${baseUrl}/api/v1/products/${encodeURIComponent(productId)}`,
         {
             cache: "no-store",
-        },
+            headers: {
+                authorization: "user logged in",
+            },
+        }
     );
 
     if (res.status === 404) {
