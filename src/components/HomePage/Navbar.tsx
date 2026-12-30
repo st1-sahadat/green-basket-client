@@ -57,6 +57,7 @@ const Navbar = () => {
   const { data: session, isPending } = authClient.useSession();
   const { totalItems } = useCart();
   const user = session?.user;
+  const canUseCart = Boolean(user && user.role === "normal-user");
   const cartCountLabel = totalItems > 99 ? "99+" : String(totalItems);
   const cartAriaLabel = `Cart, ${totalItems} ${totalItems === 1 ? "item" : "items"}`;
 
@@ -141,21 +142,23 @@ const Navbar = () => {
             );
           })}
 
-          <Link
-            href="/cart"
-            aria-label={cartAriaLabel}
-            aria-current={pathname === "/cart" ? "page" : undefined}
-            className={`relative inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:bg-green-50 hover:text-green-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600/30 ${
-              pathname === "/cart" ? "text-green-600" : "text-gray-700"
-            }`}
-          >
-            <ShoppingCart size={20} aria-hidden="true" />
-            {totalItems > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-green-600 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
-                {cartCountLabel}
-              </span>
-            )}
-          </Link>
+          {canUseCart && (
+            <Link
+              href="/cart"
+              aria-label={cartAriaLabel}
+              aria-current={pathname === "/cart" ? "page" : undefined}
+              className={`relative inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:bg-green-50 hover:text-green-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600/30 ${
+                pathname === "/cart" ? "text-green-600" : "text-gray-700"
+              }`}
+            >
+              <ShoppingCart size={20} aria-hidden="true" />
+              {totalItems > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-green-600 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
+                  {cartCountLabel}
+                </span>
+              )}
+            </Link>
+          )}
 
           {isPending ? (
             <div className="flex items-center gap-3" aria-hidden="true">
@@ -269,21 +272,23 @@ const Navbar = () => {
 
         {/* Mobile actions */}
         <div className="flex items-center gap-1 md:hidden">
-          <Link
-            href="/cart"
-            aria-label={cartAriaLabel}
-            aria-current={pathname === "/cart" ? "page" : undefined}
-            className={`relative inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-green-50 hover:text-green-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600/30 ${
-              pathname === "/cart" ? "text-green-600" : "text-gray-700"
-            }`}
-          >
-            <ShoppingCart size={21} aria-hidden="true" />
-            {totalItems > 0 && (
-              <span className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-green-600 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
-                {cartCountLabel}
-              </span>
-            )}
-          </Link>
+          {canUseCart && (
+            <Link
+              href="/cart"
+              aria-label={cartAriaLabel}
+              aria-current={pathname === "/cart" ? "page" : undefined}
+              className={`relative inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-green-50 hover:text-green-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600/30 ${
+                pathname === "/cart" ? "text-green-600" : "text-gray-700"
+              }`}
+            >
+              <ShoppingCart size={21} aria-hidden="true" />
+              {totalItems > 0 && (
+                <span className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-green-600 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
+                  {cartCountLabel}
+                </span>
+              )}
+            </Link>
+          )}
 
           {isPending ? (
             <span
