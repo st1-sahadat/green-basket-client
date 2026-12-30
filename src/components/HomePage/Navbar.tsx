@@ -19,6 +19,7 @@ import {
   AvatarImage,
 } from "@/components/ui/avatar";
 import { authClient } from "@/lib/auth-client";
+import { dashboardPathForRole } from "@/lib/roles";
 import { useCart } from "@/context/CartContext";
 
 const publicLinks = [
@@ -31,17 +32,7 @@ const authLinks = [
   { name: "Register", href: "/sign-up" },
 ];
 
-const getDashboardHref = (role?: string | null) => {
-  switch (role) {
-    case "admin":
-      return "/dashboard/admin";
-    case "manager":
-      return "/dashboard/manager";
-    case "customer":
-    default:
-      return "/dashboard/customer";
-  }
-};
+const getDashboardHref = (role?: string | null) => dashboardPathForRole(role);
 
 const isActivePath = (pathname: string, href: string) => {
   if (href === "/") return pathname === "/";

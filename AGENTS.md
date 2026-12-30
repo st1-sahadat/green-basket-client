@@ -338,4 +338,100 @@ discountPercent > 0, stock availability, store name, and Add to Cart
 product endpoint if it exists, otherwise fetch the list and find by
 slug. Add to Cart updates the navbar cart count immediately.
 
+## Implement Prompt 0 - 5
+Prompt 0 — Audit first (no code)
+
+Audit my GreenBasket frontend and backend before building dashboards.
+Do not write code yet. Check: existing dashboard routes and sidebar,
+Better Auth session/roles (role values are "admin", "store-manager",
+"customer"; routes /dashboard/admin, /dashboard/manager,
+/dashboard/customer), backend API routes/models for products, bookings/
+cart, orders, payments/transactions, users, and stores. Report:
+1) Which endpoints already exist for stats, orders, transactions,
+   managers, products CRUD, cart, and profile.
+2) How a store manager is assigned to a store (which field/model).
+3) How the backend verifies the logged-in user and role.
+4) Exact order-status and payment-status values used.
+5) Image upload setup, if any.
+6) Missing endpoints/fields needed for admin, store-manager, and
+   customer dashboards. Do not invent data or endpoints in the report.
+
+Prompt 1 — Dashboard foundation
+Build the shared GreenBasket dashboard foundation. Inspect existing
+dashboard layout, AppSidebar, auth, and routes first and reuse them.
+Roles: "admin" -> /dashboard/admin, "store-manager" ->
+/dashboard/manager, "customer" -> /dashboard/customer.
+Protect dashboards: no session -> /sign-in with safe callbackUrl;
+wrong role -> own dashboard. Sidebar links per role: admin (Overview,
+Store Managers, Transactions, Profile), manager (Overview, My Store,
+Add Product, Manage Orders, Profile), customer (Overview, My Cart,
+My Orders, Profile). Add app loading screen, dashboard skeleton
+loaders, custom 404 page, error page with retry + Home/Dashboard
+buttons, and reusable empty-state and API-error components.
 Run npm run build, fix errors, report files changed + result.
+
+Prompt 2 — Admin dashboard
+Build the GreenBasket Admin dashboard with real backend data only.
+Inspect existing APIs first; if an endpoint is missing, create it in
+the backend following existing patterns, with admin-only authorization
+checked on the backend, not only in the UI.
+Overview stats from API: Total Customers, Total Store Managers, Total
+Stores, Total Products, Total Orders, Pending Orders, Delivered
+Orders, Total Revenue from successful payments only.
+Manage Store Managers: table of all store managers with activate/
+deactivate action (confirm dialog, toast, refresh list).
+Manage Transactions: table with transaction ID, order number,
+customer, amount, payment status; filter by payment status.
+Admin Profile: view and update name, image, and other existing
+profile fields. Skeletons while loading, empty state when no
+transactions, clear error message if API fails.
+Run npm run build, fix errors, report endpoints used/created + result.
+
+Prompt 3 — Store Manager dashboard
+Build the GreenBasket Store Manager dashboard with real backend data.
+A manager must only see/manage their assigned store — enforce this on
+the backend for every request, not only in the UI. Inspect how the
+manager-store assignment is stored and reuse it; if it does not exist,
+stop and report what is missing instead of guessing.
+Overview stats for my store: Total Products, Available Products, Low
+Stock (stock <= 5), Out of Stock, Total Orders, Pending Orders,
+Completed Orders, Total Sales.
+My Store: table/cards of my store products with Edit and Delete
+(confirm dialog, toast, auto-refresh). Add Product form: image upload
+(use existing upload setup; if none, image URL field + report it),
+category select, store name (my assigned store), name, description,
+price, unit, discounted price, stock; success toast and save to
+MongoDB via API. Manage Orders: order number, customer, date, total,
+payment status, order status; update status using existing values
+(pending/confirmed/processing/ready for delivery/out for delivery/
+delivered/cancelled) with toast and refresh. Manager Profile: view
+and update personal information. Skeletons, empty states, API errors.
+Run npm run build, fix errors, report endpoints used/created + result.
+
+Prompt 4 — Customer dashboard
+Build the GreenBasket Customer dashboard with real backend data.
+Inspect existing cart/booking and order APIs first and reuse them.
+Overview stats: Total Orders, Pending Orders, Completed Orders,
+Cancelled Orders, plus Recent Orders list with statuses.
+My Cart: only for logged-in customers (hide/disable for admin and
+store-manager); show cart items, quantity update, remove item, total,
+and empty-cart state; navbar cart count stays in sync.
+My Orders: order number, store name, date, total amount, payment
+status, order status; Cancel button only for cancellable orders
+(pending/confirmed), with confirm dialog, toast, and refresh.
+Profile: view and update personal information.
+Skeletons while loading, empty states for no orders/cart, clear API
+error messages. Run npm run build, fix errors, report result.
+
+Prompt 5 — Advanced search, filtering, polish
+Add advanced product search and filtering to the GreenBasket Shop page
+using real backend products. Inspect the existing shop page and API
+first. Search by name, category, store, and brand; filters: category
+(Fruits, Cosmetics, Monohori), price range, discount only, in-stock
+only; sort by price low-high, price high-low, name, and rating.
+Keep filters in URL search params so links can share them. Show
+skeleton loaders while fetching, "No products found" empty state with
+Clear Filters button, and a clear error message with Retry if the API
+fails. Add loading indicators on form submit and checkout buttons.
+Do not change dashboard logic. delete the extra code,  Run npm run build, fix errors, report
+files changed + result.

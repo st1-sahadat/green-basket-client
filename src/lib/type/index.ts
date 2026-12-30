@@ -80,6 +80,7 @@ export interface IBooking {
   note?: string;
   paymentMethod?: string;
   paymentStatus?: "pending" | "paid" | "failed" | "cancelled";
+  orderStatus?: string;
   totalAmount?: number;
   currency?: string;
   payment?: IBookingPayment;

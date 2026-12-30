@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CircleAlert, Package } from "lucide-react";
+import { CircleAlert, Package, RefreshCw } from "lucide-react";
 
 export function ProductGridSkeleton({ count = 8 }: { count?: number }) {
   return (
@@ -26,17 +26,35 @@ export function ProductGridSkeleton({ count = 8 }: { count?: number }) {
   );
 }
 
-export function ProductError({ message }: { message: string }) {
+export function ProductError({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry?: () => void;
+}) {
   return (
     <div
       role="alert"
-      className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-4 text-sm text-red-700"
+      className="flex flex-col gap-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-4 text-sm text-red-700 sm:flex-row sm:items-start sm:justify-between"
     >
-      <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-      <div>
-        <p className="font-semibold">We couldn&apos;t load products.</p>
-        <p className="mt-0.5">{message}</p>
+      <div className="flex items-start gap-3">
+        <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+        <div>
+          <p className="font-semibold">We couldn&apos;t load products.</p>
+          <p className="mt-0.5">{message}</p>
+        </div>
       </div>
+      {onRetry && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3.5 text-sm font-semibold text-red-700 transition-colors hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40"
+        >
+          <RefreshCw className="h-4 w-4" aria-hidden="true" />
+          Retry
+        </button>
+      )}
     </div>
   );
 }

@@ -1,11 +1,9 @@
-import React from 'react';
+import AdminOverview from "@/components/dashboard/admin/AdminOverview";
+import { requireDashboardRole } from "@/lib/dashboard-auth";
 
-const AdminPage = () => {
-    return (
-        <div>
-            Admin
-        </div>
-    );
+const AdminDashboardPage = async () => {
+  const user = await requireDashboardRole("admin", "/dashboard/admin");
+  return <AdminOverview userName={user.name} />;
 };
 
-export default AdminPage;
+export default AdminDashboardPage;
