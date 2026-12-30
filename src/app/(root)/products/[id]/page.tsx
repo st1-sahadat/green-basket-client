@@ -31,7 +31,12 @@ const DetailsPage = async ({
   params: Promise<{ id: string }>;
 }) => {
   const { id } = await params;
-
+  const jwtToken = await auth.api.getToken({
+    headers: await headers(),
+  })
+  const token = jwtToken.token
+  console.log(jwtToken.token);
+  
   // Check the session on the server first. Guests are sent to sign in and
   // return to this product afterwards.
   const session = await auth.api.getSession({
@@ -42,7 +47,7 @@ const DetailsPage = async ({
     redirect(`/sign-in?callbackUrl=/products/${encodeURIComponent(id)}`);
   }
 
-  const product = await getProductById(id);
+  const product = await getProductById(id, token);
   if (!product) {
     notFound();
   }

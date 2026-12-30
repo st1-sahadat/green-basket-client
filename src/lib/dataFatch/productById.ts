@@ -5,7 +5,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 // Fetches one product by its id. Safe to call from Server Components.
 // Returns null when the product does not exist.
-export async function getProductById(id: string): Promise<IProduct | null> {
+export async function getProductById(id: string, token: string): Promise<IProduct | null> {
     const productId = id?.trim();
     if (!productId) {
         return null;
@@ -21,7 +21,7 @@ export async function getProductById(id: string): Promise<IProduct | null> {
         {
             cache: "no-store",
             headers: {
-                authorization: "user logged in",
+                authorization: `Bearer ${token}`,
             },
         }
     );
