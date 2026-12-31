@@ -14,7 +14,7 @@ const WELCOME_MESSAGE: ChatMessage = {
   id: "welcome",
   role: "assistant",
   content:
-    "Hi! I'm the GreenBasket assistant. Ask me about products, orders, or delivery.",
+    "Hi! I'm the **GreenBasket Assistant**. I can only help with GreenBasket-related questions — products, orders, delivery, payments, and your account. What would you like to know?",
 };
 
 export default function ChatPage() {
@@ -94,7 +94,7 @@ export default function ChatPage() {
             GreenBasket Assistant
           </h1>
           <p className="truncate text-xs text-gray-500">
-            Ask about products, orders, or delivery
+            GreenBasket questions only · products, orders, delivery, payments
           </p>
         </div>
       </header>
