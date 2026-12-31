@@ -1,4 +1,7 @@
 import type { BookingApiResponse, IBooking } from "./type";
+import { createTimeoutSignal } from "./fetch-timeout";
+
+const ORDER_REQUEST_TIMEOUT_MS = 30000;
 
 export interface CheckoutOrderItem {
   productId: string;
@@ -51,12 +54,25 @@ const getErrorMessage = (
 export async function createOrder(
   payload: CheckoutOrderPayload,
 ): Promise<IBooking> {
-  const res = await fetch(`${getBaseUrl()}/bookings`, {
-    method: "POST",
-    credentials: "same-origin",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
+  const timeout = createTimeoutSignal(ORDER_REQUEST_TIMEOUT_MS);
+  let res: Response;
+  try {
+    res = await fetch(`${getBaseUrl()}/bookings`, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: timeout.signal,
+    });
+  } catch {
+    throw new Error(
+      timeout.didTimeout()
+        ? "Placing your order is taking too long. Please try again."
+        : "Network error. Please check your connection and try again.",
+    );
+  } finally {
+    timeout.cleanup();
+  }
   const body = await parseBody<IBooking>(res);
   if (!res.ok || !body?.data) {
     throw new Error(getErrorMessage(body, res, "Could not place the order."));
@@ -65,12 +81,25 @@ export async function createOrder(
 }
 
 export async function initPayment(bookingId: string): Promise<PaymentInitResult> {
-  const res = await fetch(`${getBaseUrl()}/payments/init`, {
-    method: "POST",
-    credentials: "same-origin",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ bookingId }),
-  });
+  const timeout = createTimeoutSignal(ORDER_REQUEST_TIMEOUT_MS);
+  let res: Response;
+  try {
+    res = await fetch(`${getBaseUrl()}/payments/init`, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ bookingId }),
+      signal: timeout.signal,
+    });
+  } catch {
+    throw new Error(
+      timeout.didTimeout()
+        ? "Starting the payment is taking too long. Please try again."
+        : "Network error. Please check your connection and try again.",
+    );
+  } finally {
+    timeout.cleanup();
+  }
   const body = await parseBody<PaymentInitResult | string>(res);
   const data =
     body?.data && typeof body.data === "object" ? body.data : null;

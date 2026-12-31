@@ -1,76 +1,127 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
 import type { IProduct } from "@/lib/type";
+import { createTimeoutSignal } from "@/lib/fetch-timeout";
+
+const REQUEST_TIMEOUT_MS = 20000;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
-    typeof value === "object" && value !== null && !Array.isArray(value);
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
-// Fetches one product by its id. Safe to call from Server Components.
-// Returns null when the product does not exist.
-export async function getProductById(id: string, token?: string): Promise<IProduct | null> {
-    const productId = id?.trim();
-    if (!productId) {
-        return null;
-    }
+const extractProduct = (body: unknown): IProduct | null => {
+  const bodyRecord = isRecord(body) ? body : null;
+  const candidate =
+    bodyRecord && "data" in bodyRecord ? bodyRecord.data : bodyRecord;
+  const product =
+    isRecord(candidate) && isRecord(candidate.product)
+      ? candidate.product
+      : candidate;
 
-    const baseUrl = process.env.NEXT_PUBLIC_SERVER_URI;
-    if (!baseUrl) {
-        throw new Error("Product API URL is not configured.");
-    }
+  return isRecord(product) ? (product as unknown as IProduct) : null;
+};
 
-    const headers: Record<string, string> = {
-        accept: "application/json",
-    };
-    if (token) {
-        headers.authorization = `Bearer ${token}`;
-    }
+export function useProductById(productId: string) {
+  const [product, setProduct] = useState<IProduct | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notFound, setNotFound] = useState(false);
 
-    const res = await fetch(
-        `${baseUrl}/api/v1/products/${encodeURIComponent(productId)}`,
-        {
+  const loadProduct = useCallback(
+    async (id: string, parentSignal?: AbortSignal) => {
+      const trimmedId = id?.trim() ?? "";
+      if (!trimmedId) {
+        setProduct(null);
+        setNotFound(true);
+        setLoading(false);
+        setError("");
+        return;
+      }
+
+      setLoading(true);
+      setError("");
+      setNotFound(false);
+      const timeout = createTimeoutSignal(REQUEST_TIMEOUT_MS, parentSignal);
+
+      try {
+        const response = await fetch(
+          `/api/backend/products/${encodeURIComponent(trimmedId)}`,
+          {
             cache: "no-store",
-            headers,
-        }
-    );
+            credentials: "same-origin",
+            signal: timeout.signal,
+          },
+        );
 
-    if (res.status === 404) {
-        return null;
-    }
+        const body: unknown = await response.json().catch(() => null);
+        const message =
+          isRecord(body) && typeof body.message === "string"
+            ? body.message
+            : "";
 
-    if (!res.ok) {
-        let message = `Could not load the product (status ${res.status}).`;
-
-        try {
-            const errorBody: unknown = await res.json();
-            if (
-                isRecord(errorBody) &&
-                typeof errorBody.message === "string" &&
-                errorBody.message.trim()
-            ) {
-                message = errorBody.message;
-            }
-        } catch {
-            // The error response had no JSON body.
-        }
-
-        // Treat invalid ids and missing products as "not found".
         if (
-            res.status === 400 ||
-            res.status === 422 ||
-            /not found|Cast to ObjectId/i.test(message)
+          response.status === 400 ||
+          response.status === 404 ||
+          response.status === 422 ||
+          /not found|Cast to ObjectId/i.test(message)
         ) {
-            return null;
+          setProduct(null);
+          setNotFound(true);
+          return;
         }
 
-        throw new Error(message);
-    }
+        if (!response.ok) {
+          throw new Error(
+            message.trim() ||
+              `Could not load the product (status ${response.status}).`,
+          );
+        }
 
-    const body: unknown = await res.json();
-    const bodyRecord = isRecord(body) ? body : null;
-    const candidate =
-        bodyRecord && "data" in bodyRecord ? bodyRecord.data : bodyRecord;
-    const product =
-        isRecord(candidate) && isRecord(candidate.product)
-            ? candidate.product
-            : candidate;
+        const parsed = extractProduct(body);
+        if (!parsed) {
+          setProduct(null);
+          setNotFound(true);
+          return;
+        }
 
-    return isRecord(product) ? (product as unknown as IProduct) : null;
+        setProduct(parsed);
+      } catch (err) {
+        if (parentSignal?.aborted) return;
+        if (timeout.didTimeout()) {
+          setError(
+            "Loading this product is taking too long. Please check your connection and try again.",
+          );
+          return;
+        }
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Something went wrong while loading this product.",
+        );
+      } finally {
+        timeout.cleanup();
+        if (!parentSignal?.aborted) setLoading(false);
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => {
+      void loadProduct(productId, controller.signal);
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      controller.abort();
+    };
+  }, [loadProduct, productId]);
+
+  const refetch = useCallback(() => {
+    void loadProduct(productId);
+  }, [loadProduct, productId]);
+
+  return { product, loading, error, notFound, refetch };
 }

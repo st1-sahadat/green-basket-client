@@ -14,6 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import { apiRequest } from "@/lib/api";
+import { authClient } from "@/lib/auth-client";
 import type { AdminStats } from "@/lib/dashboard-types";
 import { formatBDT } from "@/lib/product";
 import {
@@ -24,6 +25,7 @@ import {
 } from "@/components/dashboard/DashboardStates";
 
 const AdminOverview = ({ userName }: { userName?: string }) => {
+  const { data: session } = authClient.useSession();
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +50,8 @@ const AdminOverview = ({ userName }: { userName?: string }) => {
     void loadStats();
   }, [loadStats]);
 
-  const firstName = userName?.trim().split(/\s+/)[0];
+  const displayName = userName ?? session?.user?.name ?? undefined;
+  const firstName = displayName?.trim().split(/\s+/)[0];
 
   return (
     <div className="space-y-6">

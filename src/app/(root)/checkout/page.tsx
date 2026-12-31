@@ -1,23 +1,33 @@
-import { headers } from "next/headers";
-import { redirect } from "next/navigation";
-import CheckoutForm from "@/components/shop/CheckoutForm";
-import { auth } from "@/lib/auth";
+"use client";
 
-const CheckoutPage = async () => {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import CheckoutForm, {
+  CheckoutPageSkeleton,
+} from "@/components/shop/CheckoutForm";
+import { authClient } from "@/lib/auth-client";
 
-  if (!session?.user) {
-    redirect("/sign-in?callbackUrl=/checkout");
+const CheckoutPage = () => {
+  const router = useRouter();
+  const { data: session, isPending } = authClient.useSession();
+  const user = session?.user;
+
+  useEffect(() => {
+    if (!isPending && !user) {
+      router.replace("/sign-in?callbackUrl=%2Fcheckout");
+    }
+  }, [isPending, user, router]);
+
+  if (isPending || !user) {
+    return <CheckoutPageSkeleton />;
   }
 
   return (
     <CheckoutForm
       user={{
-        id: session.user.id,
-        name: session.user.name,
-        email: session.user.email,
+        id: user.id,
+        name: user.name,
+        email: user.email,
       }}
     />
   );

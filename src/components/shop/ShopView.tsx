@@ -31,6 +31,7 @@ import {
   getEffectivePrice,
   hasProductDiscount,
   isProductInStock,
+  sortProductsNewestFirst,
 } from "@/lib/product";
 import type { IProduct } from "@/lib/type";
 
@@ -278,7 +279,8 @@ const ShopView = ({ initialPage = 1 }: ShopViewProps) => {
         );
         break;
       default:
-        break;
+        // Default view: newest uploaded products first.
+        return sortProductsNewestFirst(sorted);
     }
     return sorted;
   }, [

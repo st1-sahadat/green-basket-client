@@ -28,6 +28,8 @@ export interface IProduct {
   totalReviews: number;
   unit?: string;
   unitValue?: number;
+  createdAt?: string;
+  updatedAt?: string;
   _id: string;
 }
 

@@ -1,8 +1,6 @@
 import ProfilePage from "@/components/dashboard/ProfilePage";
-import { requireDashboardRole } from "@/lib/dashboard-auth";
 
-const AdminProfilePage = async () => {
-  await requireDashboardRole("admin", "/dashboard/admin/profile");
+const AdminProfilePage = () => {
   return (
     <ProfilePage
       eyebrow="Admin · Profile"

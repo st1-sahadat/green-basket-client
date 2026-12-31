@@ -350,6 +350,56 @@ export function ConfirmDialog({
   );
 }
 
+export function DashboardAuthSkeleton() {
+  return (
+    <div
+      className="flex min-h-screen bg-[#f6faf6]"
+      aria-busy="true"
+      aria-label="Loading dashboard"
+    >
+      <aside className="hidden w-64 shrink-0 border-r border-green-100 bg-white p-4 lg:block">
+        <div className="flex items-center gap-2.5" aria-hidden="true">
+          <div className="h-9 w-9 animate-pulse rounded-lg bg-green-100" />
+          <div className="h-5 w-28 animate-pulse rounded bg-green-100" />
+        </div>
+        <div className="mt-8 space-y-2" aria-hidden="true">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <div
+              key={index}
+              className="h-10 w-full animate-pulse rounded-lg bg-gray-100"
+            />
+          ))}
+        </div>
+        <div
+          className="mt-8 h-24 animate-pulse rounded-xl border border-green-100 bg-green-50/60"
+          aria-hidden="true"
+        />
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div
+          className="flex h-16 items-center gap-3 border-b border-green-100 bg-white px-4 sm:px-6"
+          aria-hidden="true"
+        >
+          <div className="h-8 w-8 animate-pulse rounded-lg bg-gray-100" />
+          <div className="h-4 w-36 animate-pulse rounded bg-gray-100" />
+        </div>
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+          <div className="space-y-6" aria-hidden="true">
+            <div className="space-y-2">
+              <div className="h-3.5 w-24 animate-pulse rounded bg-green-100" />
+              <div className="h-8 w-56 animate-pulse rounded bg-gray-100" />
+              <div className="h-4 w-full max-w-md animate-pulse rounded bg-gray-100" />
+            </div>
+            <StatGridSkeleton count={8} />
+            <TableSkeleton rows={5} columns={5} />
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
+
 /* --------------------------------- Helpers -------------------------------- */
 
 export const formatDateTime = (value?: string | null): string => {

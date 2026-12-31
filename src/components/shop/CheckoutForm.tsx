@@ -153,17 +153,7 @@ const CheckoutForm = ({ user }: CheckoutFormProps) => {
   };
 
   if (!hydrated) {
-    return (
-      <div className="bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-          <div className="h-8 w-48 animate-pulse rounded bg-green-50" />
-          <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_360px]">
-            <div className="h-96 animate-pulse rounded-2xl border border-green-100 bg-green-50/40" />
-            <div className="h-72 animate-pulse rounded-2xl border border-green-100 bg-green-50/40" />
-          </div>
-        </div>
-      </div>
-    );
+    return <CheckoutPageSkeleton />;
   }
 
   if (items.length === 0) {
@@ -584,6 +574,35 @@ const CheckoutForm = ({ user }: CheckoutFormProps) => {
             </p>
           </aside>
         </form>
+      </div>
+    </div>
+  );
+};
+
+export const CheckoutPageSkeleton = () => {
+  return (
+    <div
+      className="bg-white"
+      aria-busy="true"
+      aria-label="Loading checkout"
+    >
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
+        <div className="space-y-3" aria-hidden="true">
+          <div className="h-3 w-32 animate-pulse rounded bg-green-100" />
+          <div className="h-9 w-48 animate-pulse rounded bg-gray-100" />
+          <div className="h-4 w-72 max-w-full animate-pulse rounded bg-gray-100" />
+        </div>
+        <div
+          className="mt-8 grid gap-8 lg:grid-cols-[1fr_360px] lg:items-start"
+          aria-hidden="true"
+        >
+          <div className="space-y-6">
+            <div className="h-56 animate-pulse rounded-2xl border border-green-100 bg-white shadow-sm" />
+            <div className="h-72 animate-pulse rounded-2xl border border-green-100 bg-white shadow-sm" />
+            <div className="h-44 animate-pulse rounded-2xl border border-green-100 bg-white shadow-sm" />
+          </div>
+          <div className="h-80 animate-pulse rounded-2xl border border-green-100 bg-green-50/40" />
+        </div>
       </div>
     </div>
   );

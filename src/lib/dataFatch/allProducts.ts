@@ -2,6 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { IProduct } from "@/lib/type";
+import { createTimeoutSignal } from "@/lib/fetch-timeout";
+import { sortProductsNewestFirst } from "@/lib/product";
+
+const REQUEST_TIMEOUT_MS = 20000;
 
 const extractProductList = (result: unknown): IProduct[] => {
     if (Array.isArray(result)) return result as IProduct[];
@@ -27,14 +31,15 @@ export function useProducts() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
 
-    const loadProducts = useCallback(async (signal?: AbortSignal) => {
+    const loadProducts = useCallback(async (parentSignal?: AbortSignal) => {
         setLoading(true);
         setError('');
+        const timeout = createTimeoutSignal(REQUEST_TIMEOUT_MS, parentSignal);
         try {
             const response = await fetch("/api/backend/products", {
                 cache: "no-store",
                 credentials: "same-origin",
-                signal,
+                signal: timeout.signal,
             });
             if (!response.ok) {
                 let message = `Failed to fetch products (${response.status})`;
@@ -48,8 +53,15 @@ export function useProducts() {
             }
 
             const result: unknown = await response.json();
-            setProducts(extractProductList(result));
+            setProducts(sortProductsNewestFirst(extractProductList(result)));
         } catch (err) {
+            if (parentSignal?.aborted) return;
+            if (timeout.didTimeout()) {
+                setError(
+                    'Loading products is taking too long. Please check your connection and try again.',
+                );
+                return;
+            }
             if (err instanceof DOMException && err.name === "AbortError") return;
             setError(
                 err instanceof Error
@@ -57,7 +69,8 @@ export function useProducts() {
                     : 'Something went wrong while loading products.',
             );
         } finally {
-            if (!signal?.aborted) setLoading(false);
+            timeout.cleanup();
+            if (!parentSignal?.aborted) setLoading(false);
         }
     }, []);
 

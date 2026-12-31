@@ -12,6 +12,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { apiRequest } from "@/lib/api";
+import { authClient } from "@/lib/auth-client";
 import type { CustomerStatsData } from "@/lib/dashboard-types";
 import { formatBDT } from "@/lib/product";
 import {
@@ -26,13 +27,12 @@ import {
 } from "@/components/dashboard/DashboardStates";
 
 const CustomerOverview = ({ userName }: { userName?: string }) => {
+  const { data: session } = authClient.useSession();
   const [data, setData] = useState<CustomerStatsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const loadStats = useCallback(async () => {
-    setLoading(true);
-    setError(null);
     try {
       setData(
         await apiRequest<CustomerStatsData>("/dashboard/customer/stats"),
@@ -52,7 +52,8 @@ const CustomerOverview = ({ userName }: { userName?: string }) => {
     void loadStats();
   }, [loadStats]);
 
-  const firstName = userName?.trim().split(/\s+/)[0];
+  const displayName = userName ?? session?.user?.name ?? undefined;
+  const firstName = displayName?.trim().split(/\s+/)[0];
 
   return (
     <div className="space-y-6">

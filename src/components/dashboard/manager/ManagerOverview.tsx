@@ -14,6 +14,7 @@ import {
   Store,
 } from "lucide-react";
 import { apiRequest } from "@/lib/api";
+import { authClient } from "@/lib/auth-client";
 import type { ManagerStatsData } from "@/lib/dashboard-types";
 import { formatBDT } from "@/lib/product";
 import {
@@ -25,6 +26,7 @@ import {
 } from "@/components/dashboard/DashboardStates";
 
 const ManagerOverview = ({ userName }: { userName?: string }) => {
+  const { data: session } = authClient.useSession();
   const [data, setData] = useState<ManagerStatsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -46,10 +48,36 @@ const ManagerOverview = ({ userName }: { userName?: string }) => {
   }, []);
 
   useEffect(() => {
-    void loadStats();
-  }, [loadStats]);
+    let ignore = false;
 
-  const firstName = userName?.trim().split(/\s+/)[0];
+    const fetchInitialStats = async () => {
+      try {
+        const initialData = await apiRequest<ManagerStatsData>(
+          "/dashboard/manager/stats",
+        );
+        if (!ignore) setData(initialData);
+      } catch (err) {
+        if (!ignore) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Could not load your store statistics.",
+          );
+        }
+      } finally {
+        if (!ignore) setLoading(false);
+      }
+    };
+
+    void fetchInitialStats();
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  const displayName = userName ?? session?.user?.name ?? undefined;
+  const firstName = displayName?.trim().split(/\s+/)[0];
   const stats = data?.stats;
   const store = data?.store;
 

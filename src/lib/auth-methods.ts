@@ -34,17 +34,33 @@ export type SendVerificationEmailInput = {
 };
 type BetterAuthErrorLike = {
   message?: unknown;
+  code?: unknown;
+  name?: unknown;
+  status?: unknown;
+};
+
+const toFriendlyMessage = (message: string): string => {
+  if (/timeout|timed out|aborted|abort/i.test(message)) {
+    return "The request timed out. Please check your connection and try again.";
+  }
+  if (/failed to fetch|networkerror|network request failed|load failed/i.test(message)) {
+    return "Network error. Please check your connection and try again.";
+  }
+  return message;
 };
 
 const getErrorMessage = (error: unknown): string => {
   if (error && typeof error === "object") {
-    const message = (error as BetterAuthErrorLike).message;
+    const { message, name } = error as BetterAuthErrorLike;
+    if (name === "AbortError" || name === "TimeoutError") {
+      return "The request timed out. Please check your connection and try again.";
+    }
     if (typeof message === "string" && message.trim()) {
-      return message;
+      return toFriendlyMessage(message);
     }
   }
   if (error instanceof Error && error.message) {
-    return error.message;
+    return toFriendlyMessage(error.message);
   }
   return "Something went wrong. Please try again.";
 };

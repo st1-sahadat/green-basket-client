@@ -1,26 +1,36 @@
-import { headers } from "next/headers";
-import { redirect } from "next/navigation";
-import CartView from "@/components/shop/CartView";
-import { auth } from "@/lib/auth";
+"use client";
+
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import CartView, { CartPageSkeleton } from "@/components/shop/CartView";
+import { authClient } from "@/lib/auth-client";
 import { dashboardPathForRole } from "@/lib/roles";
 
-const CartPage = async () => {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+const CartPage = () => {
+  const router = useRouter();
+  const { data: session, isPending } = authClient.useSession();
+  const user = session?.user;
+  const role = (user as { role?: string | null } | undefined)?.role;
 
-  if (!session?.user) {
-    redirect("/sign-in?callbackUrl=/cart");
-  }
+  useEffect(() => {
+    if (isPending) return;
 
-  const role = (session.user as { role?: string | null }).role;
+    if (!user) {
+      router.replace("/sign-in?callbackUrl=%2Fcart");
+      return;
+    }
 
-  if (role !== "normal-user") {
-    redirect(
-      role === "admin" || role === "store-manager"
-        ? dashboardPathForRole(role)
-        : "/",
-    );
+    if (role !== "normal-user") {
+      router.replace(
+        role === "admin" || role === "store-manager"
+          ? dashboardPathForRole(role)
+          : "/",
+      );
+    }
+  }, [isPending, user, role, router]);
+
+  if (isPending || !user || role !== "normal-user") {
+    return <CartPageSkeleton />;
   }
 
   return <CartView />;

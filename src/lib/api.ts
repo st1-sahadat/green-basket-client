@@ -1,3 +1,5 @@
+import { createTimeoutSignal } from "@/lib/fetch-timeout";
+
 export interface ApiEnvelope<T> {
   success?: boolean;
   data?: T;
@@ -23,6 +25,8 @@ interface ApiRequestOptions {
   signal?: AbortSignal;
 }
 
+const REQUEST_TIMEOUT_MS = 20000;
+
 /**
  * Calls the authenticated dashboard API through the same-origin proxy.
  * `path` is relative to `/api/backend` (e.g. "/dashboard/admin/stats").
@@ -34,6 +38,8 @@ export async function apiRequest<T>(
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   const hasBody = options.body !== undefined;
 
+  const timeout = createTimeoutSignal(REQUEST_TIMEOUT_MS, options.signal);
+
   let response: Response;
   try {
     response = await fetch(`/api/backend${normalizedPath}`, {
@@ -42,9 +48,18 @@ export async function apiRequest<T>(
       body: hasBody ? JSON.stringify(options.body) : undefined,
       cache: "no-store",
       credentials: "same-origin",
-      signal: options.signal,
+      signal: timeout.signal,
     });
   } catch (error) {
+    if (options.signal?.aborted) {
+      throw error;
+    }
+    if (timeout.didTimeout()) {
+      throw new ApiError(
+        "The request timed out. Please check your connection and try again.",
+        0,
+      );
+    }
     if (error instanceof DOMException && error.name === "AbortError") {
       throw error;
     }
@@ -52,6 +67,8 @@ export async function apiRequest<T>(
       "Network error. Please check your connection and try again.",
       0,
     );
+  } finally {
+    timeout.cleanup();
   }
 
   const text = await response.text();

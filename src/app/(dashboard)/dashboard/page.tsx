@@ -1,15 +1,5 @@
-import { redirect } from "next/navigation";
-import { getDashboardSession } from "@/lib/dashboard-auth";
-import { dashboardPathForRole } from "@/lib/roles";
-
-const DashboardIndexPage = async () => {
-  const user = await getDashboardSession();
-
-  if (!user) {
-    redirect(`/sign-in?callbackUrl=${encodeURIComponent("/dashboard")}`);
-  }
-
-  redirect(dashboardPathForRole(user.role));
-};
+// The dashboard layout resolves the session and redirects `/dashboard` to the
+// signed-in user's role dashboard.
+const DashboardIndexPage = () => null;
 
 export default DashboardIndexPage;

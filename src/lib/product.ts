@@ -59,3 +59,33 @@ export const getUnitLabel = (
 // Product details are always opened by the product id.
 export const getProductHref = (product: Pick<IProduct, "_id">): string =>
   `/products/${encodeURIComponent(product._id)}`;
+
+/**
+ * Approximate upload time in milliseconds. Prefers an explicit createdAt and
+ * falls back to the timestamp embedded in a MongoDB ObjectId, so products
+ * without timestamps still sort newest-first.
+ */
+export const getProductCreatedTime = (
+  product: Pick<IProduct, "_id" | "createdAt">,
+): number => {
+  if (product.createdAt) {
+    const parsed = Date.parse(product.createdAt);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+
+  const id = typeof product._id === "string" ? product._id : "";
+  if (/^[a-fA-F0-9]{24}$/.test(id)) {
+    return parseInt(id.slice(0, 8), 16) * 1000;
+  }
+
+  return 0;
+};
+
+export const sortProductsNewestFirst = <
+  T extends Pick<IProduct, "_id" | "createdAt">,
+>(
+  products: T[],
+): T[] =>
+  [...products].sort(
+    (a, b) => getProductCreatedTime(b) - getProductCreatedTime(a),
+  );

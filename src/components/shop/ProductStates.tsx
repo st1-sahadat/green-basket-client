@@ -59,6 +59,67 @@ export function ProductError({
   );
 }
 
+export function ProductDetailsSkeleton() {
+  return (
+    <div
+      className="bg-white"
+      aria-busy="true"
+      aria-label="Loading product details"
+    >
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+        <div className="mb-6 flex items-center gap-2" aria-hidden="true">
+          <div className="h-4 w-14 animate-pulse rounded bg-gray-100" />
+          <div className="h-4 w-3 animate-pulse rounded bg-gray-100" />
+          <div className="h-4 w-16 animate-pulse rounded bg-gray-100" />
+          <div className="h-4 w-3 animate-pulse rounded bg-gray-100" />
+          <div className="h-4 w-32 animate-pulse rounded bg-gray-100" />
+        </div>
+
+        <div
+          className="grid gap-8 lg:grid-cols-2 lg:gap-12"
+          aria-hidden="true"
+        >
+          <div className="aspect-square w-full animate-pulse rounded-2xl border border-green-100 bg-green-50" />
+
+          <div className="flex flex-col">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="h-6 w-20 animate-pulse rounded-full bg-green-50" />
+              <div className="h-6 w-24 animate-pulse rounded-full bg-gray-100" />
+            </div>
+
+            <div className="mt-4 h-9 w-3/4 animate-pulse rounded bg-gray-100" />
+            <div className="mt-4 h-4 w-40 animate-pulse rounded bg-gray-100" />
+            <div className="mt-6 flex items-baseline gap-3">
+              <div className="h-9 w-32 animate-pulse rounded bg-green-50" />
+              <div className="h-5 w-20 animate-pulse rounded bg-gray-100" />
+            </div>
+
+            <div className="mt-6 space-y-2.5">
+              <div className="h-4 w-full animate-pulse rounded bg-gray-100" />
+              <div className="h-4 w-11/12 animate-pulse rounded bg-gray-100" />
+              <div className="h-4 w-2/3 animate-pulse rounded bg-gray-100" />
+            </div>
+
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <div className="h-12 w-full animate-pulse rounded-lg bg-gray-100 sm:w-48" />
+              <div className="h-12 w-full animate-pulse rounded-lg bg-gray-100 sm:w-40" />
+            </div>
+
+            <div className="mt-8 grid grid-cols-1 gap-x-6 gap-y-4 rounded-2xl border border-green-100 bg-green-50/40 p-5 sm:grid-cols-2">
+              {Array.from({ length: 6 }).map((_, index) => (
+                <div key={index} className="space-y-1.5">
+                  <div className="h-3 w-20 animate-pulse rounded bg-green-100" />
+                  <div className="h-4 w-28 animate-pulse rounded bg-gray-100" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ProductEmpty({
   title,
   message,
