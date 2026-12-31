@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Bot, Loader2, Send, UserRound } from "lucide-react";
+import MarkdownMessage from "@/components/chat/MarkdownMessage";
 
 type ChatMessage = {
   id: string;
@@ -101,6 +102,7 @@ export default function ChatPage() {
       <div
         role="log"
         aria-live="polite"
+        aria-busy={sending}
         aria-label="Chat messages"
         className="flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-6"
       >
@@ -116,16 +118,17 @@ export default function ChatPage() {
                   <Bot className="h-4 w-4" aria-hidden="true" />
                 </span>
               )}
-              <p
-                className={`max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 text-sm leading-6 ${
-                  isUser
-                    ? "rounded-br-sm bg-green-600 text-white"
-                    : "rounded-bl-sm bg-green-50 text-gray-800"
-                }`}
-              >
-                <span className="sr-only">{isUser ? "You: " : "Assistant: "}</span>
-                {message.content}
-              </p>
+              {isUser ? (
+                <p className="max-w-[80%] whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-green-600 px-4 py-2.5 text-sm leading-6 text-white">
+                  <span className="sr-only">You: </span>
+                  {message.content}
+                </p>
+              ) : (
+                <div className="min-w-0 max-w-[80%] rounded-2xl rounded-bl-sm bg-green-50 px-4 py-2.5 text-sm leading-6 text-gray-800">
+                  <span className="sr-only">Assistant: </span>
+                  <MarkdownMessage content={message.content} />
+                </div>
+              )}
               {isUser && (
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-600">
                   <UserRound className="h-4 w-4" aria-hidden="true" />
@@ -136,13 +139,24 @@ export default function ChatPage() {
         })}
 
         {sending && (
-          <div className="flex items-end justify-start gap-2" aria-label="Assistant is thinking">
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex items-end justify-start gap-2"
+          >
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-700">
               <Bot className="h-4 w-4" aria-hidden="true" />
             </span>
-            <p className="animate-pulse rounded-2xl rounded-bl-sm bg-green-50 px-4 py-2.5 text-sm text-gray-500">
-              Thinking...
-            </p>
+            <div className="flex items-center gap-2 rounded-2xl rounded-bl-sm bg-green-50 px-4 py-3">
+              <span className="flex items-center gap-1" aria-hidden="true">
+                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-green-600 [animation-delay:-0.3s]" />
+                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-green-600 [animation-delay:-0.15s]" />
+                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-green-600" />
+              </span>
+              <span className="text-xs font-medium text-gray-500">
+                Assistant is typing...
+              </span>
+            </div>
           </div>
         )}
 
