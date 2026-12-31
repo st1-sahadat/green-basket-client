@@ -6,6 +6,7 @@ import { ExternalLink } from "lucide-react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 
 const getPageTitle = (pathname: string): string => {
+  if (pathname.startsWith("/dashboard/chat")) return "Chat";
   if (pathname.startsWith("/dashboard/admin/managers")) return "Store Managers";
   if (pathname.startsWith("/dashboard/admin/transactions")) return "Transactions";
   if (pathname.startsWith("/dashboard/admin/profile")) return "Admin Profile";

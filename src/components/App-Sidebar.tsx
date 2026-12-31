@@ -7,6 +7,7 @@ import {
   ClipboardList,
   LayoutDashboard,
   LogOut,
+  MessageCircle,
   Package,
   PackagePlus,
   ReceiptText,
@@ -49,11 +50,19 @@ const getInitials = (name?: string | null, email?: string | null) => {
   return (parts[0][0] + parts[1][0]).toUpperCase();
 };
 
+// Visible to every signed-in role.
+const chatNavItem: NavItem = {
+  label: "Chat",
+  href: "/dashboard/chat",
+  icon: MessageCircle,
+};
+
 const getNavItems = (role: DashboardRole): NavItem[] => {
   switch (role) {
     case "admin":
       return [
         { label: "Overview", href: "/dashboard/admin", icon: LayoutDashboard },
+        chatNavItem,
         { label: "Store Managers", href: "/dashboard/admin/managers", icon: Users },
         { label: "Transactions", href: "/dashboard/admin/transactions", icon: ReceiptText },
         { label: "Profile", href: "/dashboard/admin/profile", icon: UserRound },
@@ -61,6 +70,7 @@ const getNavItems = (role: DashboardRole): NavItem[] => {
     case "store-manager":
       return [
         { label: "Overview", href: "/dashboard/manager", icon: LayoutDashboard },
+        chatNavItem,
         { label: "My Store", href: "/dashboard/manager/store", icon: Store },
         { label: "Add Product", href: "/dashboard/manager/products/new", icon: PackagePlus },
         { label: "Manage Orders", href: "/dashboard/manager/orders", icon: ClipboardList },
@@ -69,6 +79,7 @@ const getNavItems = (role: DashboardRole): NavItem[] => {
     default:
       return [
         { label: "Overview", href: "/dashboard/customer", icon: LayoutDashboard },
+        chatNavItem,
         { label: "My Cart", href: "/dashboard/customer/cart", icon: ShoppingCart },
         { label: "My Orders", href: "/dashboard/customer/orders", icon: Package },
         { label: "Profile", href: "/dashboard/customer/profile", icon: UserRound },
